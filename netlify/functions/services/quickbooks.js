@@ -7,6 +7,10 @@ const QB_PAGE_SIZE = 100
 const PAGE_DELAY_MS = 100
 // 5,000 rows: several years of invoices at the current pace, well past the 19-month archive window.
 const DEFAULT_MAX_PAGES = 50
+// Refresh early so a token cannot lapse between the expiry check and the request that uses it.
+const TOKEN_EXPIRY_MARGIN_MS = 5 * 60 * 1000
+// Intuit rotates the refresh token, so a second refresh racing the first with the old one is rejected.
+const refreshesInFlight = new Map()
 
 // 424, not 401: a disconnected integration must surface its message, not log the user out.
 function notConnectedError() {
@@ -37,7 +41,7 @@ class QuickBooksService {
     }
 
     // Check if token is expired and refresh if needed
-    if (new Date() > new Date(tokenDoc.expiresAt)) {
+    if (Date.now() > new Date(tokenDoc.expiresAt).getTime() - TOKEN_EXPIRY_MARGIN_MS) {
       return await this.refreshToken(tokenDoc)
     }
 
@@ -47,7 +51,18 @@ class QuickBooksService {
     }
   }
 
-  async refreshToken(tokenDoc) {
+  refreshToken(tokenDoc) {
+    const key = String(this.companyId)
+    if (!refreshesInFlight.has(key)) {
+      refreshesInFlight.set(
+        key,
+        this.requestNewToken(tokenDoc).finally(() => refreshesInFlight.delete(key)),
+      )
+    }
+    return refreshesInFlight.get(key)
+  }
+
+  async requestNewToken(tokenDoc) {
     const refreshToken = decrypt(tokenDoc.refreshToken)
 
     const response = await fetch('https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer', {
@@ -63,7 +78,7 @@ class QuickBooksService {
     })
 
     if (!response.ok) {
-      throw new Error('Failed to refresh QuickBooks token')
+      throw new Error(`Failed to refresh QuickBooks token: ${response.status} ${await response.text()}`)
     }
 
     const tokenData = await response.json()
