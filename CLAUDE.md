@@ -205,6 +205,9 @@ difference; add a case there when adding a rule.
 - **Development**: `BYPASS_AUTH_LOCALHOST=true` skips auth on localhost
 - **Production**: JWT tokens with 7-day expiry
 - **OAuth Tokens**: AES-encrypted in MongoDB using `ENCRYPTION_KEY`
+- **QuickBooks token refresh**: always through `QuickBooksService.refreshToken()`, which shares one
+  in-flight refresh per company. Intuit rotates the refresh token, so two parallel refreshes fail
+  one fetch, and its component silently shows $0.
 - **Google sign-in**: `utils/google-token.js` verifies the ID token against Google's published
   signing keys before any claim is read. Decoding a token does not check its signature, so the
   issuer, audience and expiry are attacker-controlled until `jwt.verify` has run.
