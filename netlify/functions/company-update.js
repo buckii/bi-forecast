@@ -1,5 +1,11 @@
 const { createHandler, HttpError } = require('./utils/handler.js')
 const { getCollection } = require('./utils/database.js')
+const { REVENUE_CATEGORIES } = require('./services/yearly-revenue.js')
+
+const MAX_HEADCOUNT = 10000
+const YEAR_KEY = /^\d{4}$/
+
+const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 // Each setting validates itself, so adding one is a single line here.
 const SETTING_VALIDATORS = {
@@ -23,7 +29,27 @@ const SETTING_VALIDATORS = {
       throw new HttpError('Price per point must be a positive number', 400)
     }
   },
+  headcountByYear: (value) => {
+    if (!isPlainObject(value)) throw new HttpError('Headcount by year must be an object', 400)
+    for (const [year, headcount] of Object.entries(value)) {
+      if (!YEAR_KEY.test(year)) throw new HttpError('Headcount years must be YYYY', 400)
+      if (typeof headcount !== 'number' || !Number.isFinite(headcount) || headcount <= 0 || headcount > MAX_HEADCOUNT) {
+        throw new HttpError(`Headcount for ${year} must be a number above 0 and at most ${MAX_HEADCOUNT}`, 400)
+      }
+    }
+  },
+  revenueCategoryOverrides: (value) => {
+    if (!isPlainObject(value)) throw new HttpError('Revenue category overrides must be an object', 400)
+    for (const [accountId, category] of Object.entries(value)) {
+      if (!accountId.trim()) throw new HttpError('Revenue category overrides need an account id', 400)
+      if (!REVENUE_CATEGORIES.includes(category)) {
+        throw new HttpError(`Revenue category must be one of ${REVENUE_CATEGORIES.join(', ')}`, 400)
+      }
+    }
+  },
 }
+
+exports.SETTING_VALIDATORS = SETTING_VALIDATORS
 
 exports.handler = createHandler(
   { methods: 'POST', errorMessage: 'Failed to update company information' },

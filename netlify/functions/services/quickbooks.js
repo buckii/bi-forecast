@@ -251,6 +251,14 @@ class QuickBooksService {
     return this.makeRequest(endpoint, realmId, accessToken)
   }
 
+  async getProfitAndLossByCustomer(year) {
+    const { accessToken, realmId } = await this.getAccessToken()
+    const endpoint =
+      `reports/ProfitAndLoss?start_date=${year}-01-01&end_date=${year}-12-31` +
+      '&summarize_column_by=Customers&accounting_method=Accrual'
+    return this.makeRequest(endpoint, realmId, accessToken)
+  }
+
   async getMonthlyExpenses(year, month) {
     const startDate = `${year}-${month.toString().padStart(2, '0')}-01`
     const lastDay = new Date(year, month, 0).getDate()
