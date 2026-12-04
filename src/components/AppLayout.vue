@@ -104,6 +104,35 @@
         </RouterLink>
 
         <RouterLink
+          to="/revenue-by-year"
+          class="flex items-center py-3 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-300"
+          :class="[
+            $route.name === 'RevenueByYear'
+              ? 'bg-gray-100 dark:bg-gray-700 border-l-4 border-primary-600'
+              : 'border-l-4 border-transparent',
+            sidebarCollapsed ? 'justify-center px-2' : 'px-6',
+          ]"
+          :title="sidebarCollapsed ? 'Revenue by Year' : ''"
+        >
+          <svg
+            class="w-5 h-5"
+            :class="!sidebarCollapsed ? 'mr-3' : ''"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+            />
+          </svg>
+          <span v-if="!sidebarCollapsed" class="truncate">Revenue by Year</span>
+        </RouterLink>
+
+        <RouterLink
           to="/expenses-by-vendor"
           class="flex items-center py-3 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-300"
           :class="[

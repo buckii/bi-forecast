@@ -10,6 +10,7 @@ vi.mock('../../lib/google-sheets.js', () => ({ preloadGoogleSheets: vi.fn(), cre
 vi.mock('vue-router', () => ({
   useRoute: () => ({ query: {}, params: {} }),
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  onBeforeRouteLeave: vi.fn(),
   RouterLink: { template: '<a><slot /></a>' },
 }))
 
@@ -55,6 +56,7 @@ import Exceptions from '../Exceptions.vue'
 import ExpensesByVendor from '../ExpensesByVendor.vue'
 import JournalEntries from '../JournalEntries.vue'
 import Login from '../Login.vue'
+import RevenueByYear from '../RevenueByYear.vue'
 import Settings from '../Settings.vue'
 import Users from '../Users.vue'
 
@@ -81,6 +83,7 @@ const views = [
   ['ExpensesByVendor', ExpensesByVendor],
   ['JournalEntries', JournalEntries],
   ['Login', Login],
+  ['RevenueByYear', RevenueByYear],
   ['Settings', Settings],
   ['Users', Users],
 ]
