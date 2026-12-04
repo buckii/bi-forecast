@@ -63,11 +63,13 @@ npm run deploy          # Build and deploy to Netlify production
     on a 401; these do not.
   - `csv.js` - CSV writing that quotes only the fields that need it
   - `revenue-stack.js` - `stackRevenue`, the chart's bar stacking: negatives lower the base so the top is the net
+  - `revenue-categories.js` - Revenue by Year's five revenue types and three client groups: labels and chart colors
+  - `yearly-revenue.js` - new vs existing clients and the per-year summary on Revenue by Year
 - **Composables**: a view keeps its wiring; the work lives in `src/composables/`. Dashboard uses
   `useDashboardMetrics`, `useComparison`, `useChartSharing`; the transaction modal uses
   `useTransactionDetails`, `useTypeFilter`, `useClientPieChart`, `useClientRevenueShare`,
   `useJournalEntryActions`; Settings uses `useClientAliases`, `useJournalAccountSettings`,
-  `useCompanySettings`.
+  `useCompanySettings`; Revenue by Year uses `useRevenueByYear`, `useRevenueSettings`.
 
 ### Backend (Netlify Functions)
 
@@ -86,6 +88,7 @@ npm run deploy          # Build and deploy to Netlify production
   - `journal-entries.js` - Builds shift and spread entries
   - `journal-entry-pairs.js` - Detects revenue-shift pairs
   - `qb-accounts.js` - Classifies QB journal entry lines as unearned or revenue
+  - `yearly-revenue.js` - Parses the Profit and Loss by Customer and sorts income accounts into revenue types
 - **Utils**: `netlify/functions/utils/`
   - `handler.js` - `createHandler`, the wrapper every endpoint uses
   - `dates.js` - UTC date-only helpers
@@ -293,6 +296,20 @@ filled by one call: `expenses-by-vendor` runs QuickBooks' `VendorExpenses` repor
 `summarize_column_by=Month` and `services/vendor-expenses.js` turns it into rows. Month columns are
 found by their `StartDate` metadata. Vendor rows carry no `type`; only the grand total section does.
 The report uses the company's QuickBooks basis (cash today), which the page shows. No caching.
+
+### Revenue by Year (`/revenue-by-year`)
+
+One `revenue-by-year?year=YYYY` call per calendar year, at most four in flight, plus the year before
+the range. Each runs QuickBooks' `ProfitAndLoss` with `summarize_column_by=Customers` and
+`accounting_method=Accrual`; `services/yearly-revenue.js` reads the Income section only (not Other
+Income) and rolls sub-customers into their parent through its "Total" column. The response carries
+`total` and `quickBooksTotal`, and the page flags a year where they differ by more than a dollar.
+A client is **existing** in year N if it brought in at least half a dollar in N-1, and **new**
+otherwise; revenue with no QuickBooks customer is Unattributed. Customer names go through the client
+aliases, then merge ignoring case. Each income account counts toward one type (recurring, project,
+product, other, discounts): a default from its name, overridden per account id in
+`company.settings.revenueCategoryOverrides`. Headcount is entered on the page and stored in
+`company.settings.headcountByYear`. No caching.
 
 ### Transaction Caching Strategy
 

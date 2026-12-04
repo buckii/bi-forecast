@@ -16,6 +16,7 @@ A multi-tenant Progressive Web Application for revenue forecasting that integrat
 - **Balance Monitoring**: Asset accounts and aged A/R reporting with payment recording
 - **Receive Payment**: Find a client's open invoices by name and record one QuickBooks payment across several of them
 - **Expenses by Vendor**: Month × vendor table from the QuickBooks Expenses by Vendor Summary, with CSV, PDF and Google Sheets export
+- **Revenue by Year**: Calendar-year revenue from new vs existing clients, recurring vs project vs product, and revenue per employee, from the QuickBooks Profit and Loss by customer
 - **Mobile Responsive**: Optimized for mobile and desktop with touch interactions
 - **Automated Refresh**: Scheduled daily data refresh at 3am ET via Netlify functions
 - **Real-time Timestamps**: Live refresh status with tooltips showing exact refresh times
@@ -349,6 +350,7 @@ This allows secure HTTPS access to your local development server for webhook tes
 - `revenue-refresh-pipedrive.js` - Manual Pipedrive data refresh reusing existing QB data to minimize API calls
 - `transaction-details.js` - Drill-down transaction data with cache-first retrieval
 - `expenses-by-vendor.js` - Monthly vendor expenses for `?start=YYYY-MM&end=YYYY-MM` (up to 24 months) from the QuickBooks `VendorExpenses` report
+- `revenue-by-year.js` - One calendar year's income by account and by client for `?year=YYYY`, from the QuickBooks `ProfitAndLoss` report summarized by customer
 - `invoices-list.js` - Open invoices, every page, live or as of an archived date
 - `payment-record.js` - One QuickBooks payment applied across one or more invoices of the same customer
 - `metrics-plain.cjs` - **Unauthenticated** plain-text endpoint returning 10 key metrics, one rounded integer per line for spreadsheet paste: 30d unbilled, 1-year forecast, 3-month forecast, 3-month won, AR, days cash, then days of work — won @ target margin, forecasted @ target margin, won @ break-even, forecasted @ break-even. Accepts optional `?as_of=YYYY-MM-DD` for historical snapshots. Selects the archive stamped during the as-of day (matching the dashboard's data) rather than a stale prior archive
