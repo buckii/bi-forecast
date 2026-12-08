@@ -113,10 +113,8 @@ import { CalendarDaysIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } 
 import { onClickOutside } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import { formatMonth } from '../lib/format.js'
-import { monthSpan, monthsBetween, shiftMonth } from '../lib/month-keys.js'
+import { MAX_PERIOD_MONTHS, monthSpan, monthsBetween, shiftMonth } from '../lib/month-keys.js'
 
-// Two years keeps a load under a few minutes on a cold cache.
-const MAX_MONTHS = 24
 const YEARS_BACK = 3
 const YEARS_FORWARD = 2
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -191,14 +189,14 @@ function update(start, end) {
 function setStart(start) {
   let end = props.end
   if (end < start) end = start
-  if (monthSpan(start, end) > MAX_MONTHS) end = shiftMonth(start, MAX_MONTHS - 1)
+  if (monthSpan(start, end) > MAX_PERIOD_MONTHS) end = shiftMonth(start, MAX_PERIOD_MONTHS - 1)
   update(start, end)
 }
 
 function setEnd(end) {
   let start = props.start
   if (start > end) start = end
-  if (monthSpan(start, end) > MAX_MONTHS) start = shiftMonth(end, -(MAX_MONTHS - 1))
+  if (monthSpan(start, end) > MAX_PERIOD_MONTHS) start = shiftMonth(end, -(MAX_PERIOD_MONTHS - 1))
   update(start, end)
 }
 

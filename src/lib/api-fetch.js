@@ -8,9 +8,10 @@
  * @param {string} endpoint name under /.netlify/functions, with any query string
  * @returns {Promise<object>} the `data` payload
  */
-export async function requestJson(endpoint, { token, method = 'GET', body, fallbackError } = {}) {
+export async function requestJson(endpoint, { token, method = 'GET', body, fallbackError, signal } = {}) {
   const response = await fetch(`/.netlify/functions/${endpoint}`, {
     method,
+    signal,
     headers: {
       ...(body ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),

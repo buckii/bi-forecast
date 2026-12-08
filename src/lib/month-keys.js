@@ -1,5 +1,8 @@
 // Arithmetic on 'YYYY-MM' month keys. Pure strings, so no timezone can move a month.
 
+// Two years keeps a Revenue by Client load reasonable on a cold cache.
+export const MAX_PERIOD_MONTHS = 24
+
 export function shiftMonth(monthKey, offset) {
   const [year, month] = monthKey.split('-').map(Number)
   const index = year * 12 + (month - 1) + offset

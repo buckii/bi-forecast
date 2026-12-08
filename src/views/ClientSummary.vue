@@ -15,7 +15,9 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 print:hidden">
-          <button class="btn-secondary" :disabled="loading" @click="load(monthKeys, true)">Refresh</button>
+          <button v-if="period" class="btn-secondary" :disabled="loading" @click="load(monthKeys, true)">
+            Refresh
+          </button>
 
           <ExportMenu
             :options="exportOptions"
@@ -26,7 +28,10 @@
         </div>
       </div>
 
-      <MonthRangePicker v-model:start="startMonth" v-model:end="endMonth" class="print:hidden" :disabled="loading" />
+      <div class="flex flex-wrap items-end gap-2 print:hidden">
+        <MonthRangePicker v-model:start="startMonth" v-model:end="endMonth" />
+        <button class="btn-primary" :disabled="isPeriodShown" @click="showPeriod">Load</button>
+      </div>
 
       <p v-if="sheetUrl" role="status" class="text-sm text-gray-700 dark:text-gray-300 print:hidden">
         Your Google Sheet is ready.
@@ -64,10 +69,27 @@
           </div>
         </div>
 
-        <p v-if="loading" role="status" class="text-sm text-gray-500 dark:text-gray-400 print:hidden">
-          Loading {{ fetchingCount - pendingMonths.length }} of {{ fetchingCount }}
-          {{ fetchingCount === 1 ? 'month' : 'months' }}…
-        </p>
+        <div v-if="loading" role="status" class="space-y-1.5 print:hidden">
+          <div class="flex flex-wrap justify-between gap-x-4 text-sm text-gray-600 dark:text-gray-300">
+            <span>{{ activeMonthsLabel }}</span>
+            <span class="tabular-nums">
+              {{ loadedCount }} of {{ fetchingCount }} {{ fetchingCount === 1 ? 'month' : 'months' }} loaded
+            </span>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="Months loaded"
+            aria-valuemin="0"
+            :aria-valuemax="fetchingCount"
+            :aria-valuenow="loadedCount"
+            class="h-2 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden"
+          >
+            <div
+              class="h-full rounded-full bg-primary-600 transition-[width] duration-300"
+              :style="{ width: `${(loadedCount / fetchingCount) * 100}%` }"
+            />
+          </div>
+        </div>
         <p v-if="!loading && dataAsOf.oldest" class="text-xs text-gray-500 dark:text-gray-400">
           Data as of {{ formatDateTime(dataAsOf.oldest)
           }}<template v-if="dataAsOf.isMixed">
@@ -80,7 +102,12 @@
           they load. Refresh to retry.
         </p>
 
+        <p v-if="!period" class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+          Choose the months to show, then press Load.
+        </p>
+
         <MonthlySummaryTable
+          v-else
           ref="table"
           :rows="rows"
           label-field="client"
@@ -118,6 +145,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '../components/AppLayout.vue'
 import ClientDrilldownModal from '../components/ClientDrilldownModal.vue'
 import ExportMenu from '../components/ExportMenu.vue'
@@ -129,7 +157,7 @@ import { monthlyClientRows } from '../lib/client-totals.js'
 import { formatDateTime, formatMonth, formatPoints, formatWholeDollars } from '../lib/format.js'
 import { preloadGoogleSheets } from '../lib/google-sheets.js'
 import { isMonthKey, monthlyTotals, sortMonthlyRows } from '../lib/monthly-rows.js'
-import { monthsBetween, twoQuarterPeriod } from '../lib/month-keys.js'
+import { MAX_PERIOD_MONTHS, monthSpan, monthsBetween, twoQuarterPeriod } from '../lib/month-keys.js'
 import { TRANSACTION_TYPES } from '../lib/transaction-types.js'
 import { useClientSummary } from '../composables/useClientSummary.js'
 import { useMonthlySummaryExport } from '../composables/useMonthlySummaryExport.js'
@@ -145,12 +173,34 @@ const UNIT_OPTIONS = [
 
 const authStore = useAuthStore()
 const revenueStore = useRevenueStore()
+const route = useRoute()
+const router = useRouter()
+
+// A range in the link was chosen already, so it loads straight away.
+const { start: linkedStart, end: linkedEnd } = route.query
+const linkedPeriod =
+  isMonthKey(linkedStart) &&
+  isMonthKey(linkedEnd) &&
+  linkedStart <= linkedEnd &&
+  monthSpan(linkedStart, linkedEnd) <= MAX_PERIOD_MONTHS
+    ? { start: linkedStart, end: linkedEnd }
+    : null
 
 const defaultPeriod = twoQuarterPeriod()
-const startMonth = ref(defaultPeriod.start)
-const endMonth = ref(defaultPeriod.end)
-const monthKeys = computed(() => monthsBetween(startMonth.value, endMonth.value))
-const periodLabel = computed(() => `${formatMonth(startMonth.value)} – ${formatMonth(endMonth.value)}`)
+const startMonth = ref(linkedPeriod?.start ?? defaultPeriod.start)
+const endMonth = ref(linkedPeriod?.end ?? defaultPeriod.end)
+// The months in the table, set by Load, so picking a range costs nothing until it is asked for.
+const period = ref(linkedPeriod)
+const monthKeys = computed(() => (period.value ? monthsBetween(period.value.start, period.value.end) : []))
+const periodLabel = computed(() =>
+  period.value ? `${formatMonth(period.value.start)} – ${formatMonth(period.value.end)}` : '',
+)
+const isPeriodShown = computed(() => period.value?.start === startMonth.value && period.value?.end === endMonth.value)
+
+function showPeriod() {
+  period.value = { start: startMonth.value, end: endMonth.value }
+  router.replace({ query: { ...route.query, ...period.value } })
+}
 
 const table = ref(null)
 
@@ -159,8 +209,22 @@ const pricePerPoint = computed(() => authStore.company?.settings?.pricePerPoint 
 
 const selectedClient = ref('')
 
-const { transactionsByMonth, fetchedAtByMonth, pendingMonths, fetchingCount, failedMonths, loading, load } =
-  useClientSummary()
+const {
+  transactionsByMonth,
+  fetchedAtByMonth,
+  pendingMonths,
+  activeMonths,
+  fetchingCount,
+  failedMonths,
+  loading,
+  load,
+} = useClientSummary()
+const loadedCount = computed(() => fetchingCount.value - pendingMonths.value.length)
+const activeMonthsLabel = computed(() =>
+  activeMonths.value.length
+    ? `Fetching ${activeMonths.value.map(formatMonth).join(' and ')} from QuickBooks and Pipedrive`
+    : 'Starting…',
+)
 const { enabledTypes, sortBy, sortDirection, allEnabled, toggleAll, toggleType, toggleSort } = useTypeFilter(
   revenueStore.includeWeightedSales,
 )
@@ -217,22 +281,23 @@ const { exportOptions, creatingSheet, sheetUrl } = useMonthlySummaryExport({
   grandTotal: computed(() => totals.value.grandTotal),
   units,
   pricePerPoint,
-  startMonth,
-  endMonth,
+  startMonth: computed(() => period.value?.start),
+  endMonth: computed(() => period.value?.end),
 })
 
 // Status lines above the table move it, so its height follows them.
 watch([loading, () => failedMonths.value.length, sheetUrl], () => table.value?.measure())
 
-watch(monthKeys, (keys) => {
-  if (isMonthKey(sortBy.value) && !keys.includes(sortBy.value)) {
-    sortBy.value = 'amount'
-    sortDirection.value = 'desc'
-  }
-  load(keys)
-})
-onMounted(() => {
-  load(monthKeys.value)
-  preloadGoogleSheets()
-})
+watch(
+  monthKeys,
+  (keys) => {
+    if (isMonthKey(sortBy.value) && !keys.includes(sortBy.value)) {
+      sortBy.value = 'amount'
+      sortDirection.value = 'desc'
+    }
+    load(keys)
+  },
+  { immediate: true },
+)
+onMounted(preloadGoogleSheets)
 </script>

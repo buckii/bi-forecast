@@ -129,6 +129,7 @@ Collections:
 - `revenue_archives` - Daily snapshots, written by the refresh endpoints (`scheduled-archive` has no schedule)
 - `transaction_details_cache` - 6-month prefetch cache (30-day TTL)
 - `client_aliases` - Name mappings for revenue attribution
+- `customer_names_cache` - QuickBooks customer names for journal entry matching, one per company, reused for an hour
 
 ## Critical Patterns & Conventions
 
@@ -284,11 +285,14 @@ Clients below `threshold` (default $3,000) collapse into one rollup line, so the
 
 ### Revenue by Client (`/client-summary`)
 
-A month × client table for any period up to 24 months. It loads each month through
-`transaction-details`, one call per component, exactly as the modal does, and groups in the
-browser with `client-totals.js`, so its numbers match the Clients tab and Show Detail. A cold
-year is 72 calls and takes about three minutes; the same day it comes from the cache.
-It opens on two quarters from `twoQuarterPeriod()` (`month-keys.js`), which keeps at least a
+A month × client table for any period up to 24 months. Nothing loads until the person presses Load, which
+puts the range in the URL; a link with `?start=YYYY-MM&end=YYYY-MM` loads that range at once.
+Each month is one `transaction-details-month` call that returns all six components, from the same
+cache and `COMPONENT_FETCHERS` as the drill-down modal, and the browser groups them with
+`client-totals.js`, so its numbers match the Clients tab and Show Detail. Two months are in flight at
+once, because QuickBooks allows ten concurrent requests per company. Changing the range mid-load cancels
+months the new range drops and keeps the ones it still needs. A cold month takes about 2 seconds.
+The picker opens on two quarters from `twoQuarterPeriod()` (`month-keys.js`), which keeps at least a
 month and a half either side of today and moves forward on Feb 15, May 15, Aug 15 and Nov 15.
 
 ### Expenses by Vendor (`/expenses-by-vendor`)
