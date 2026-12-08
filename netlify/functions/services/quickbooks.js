@@ -9,6 +9,8 @@ const PAGE_DELAY_MS = 100
 const DEFAULT_MAX_PAGES = 50
 // Refresh early so a token cannot lapse between the expiry check and the request that uses it.
 const TOKEN_EXPIRY_MARGIN_MS = 5 * 60 * 1000
+// A customer added within the hour can miss journal entry name matching until the saved list expires.
+const CUSTOMER_NAMES_TTL_MS = 60 * 60 * 1000
 // Intuit rotates the refresh token, so a second refresh racing the first with the old one is rejected.
 const refreshesInFlight = new Map()
 
@@ -348,6 +350,19 @@ class QuickBooksService {
 
   async getCustomers(maxPages) {
     return this.queryAllPages('Customer', 'WHERE Active = true', maxPages)
+  }
+
+  /** Active customers' display and company names, saved for an hour because the list takes seconds to page through. */
+  async getCustomerNames() {
+    const cache = await getCollection('customer_names_cache')
+    const cached = await cache.findOne({ _id: this.companyId })
+    if (cached && Date.now() - cached.updatedAt.getTime() < CUSTOMER_NAMES_TTL_MS) return cached.names
+
+    const names = (await this.getCustomers())
+      .flatMap((customer) => [customer.DisplayName, customer.CompanyName])
+      .filter(Boolean)
+    await cache.updateOne({ _id: this.companyId }, { $set: { names, updatedAt: new Date() } }, { upsert: true })
+    return names
   }
 
   async getAccounts() {

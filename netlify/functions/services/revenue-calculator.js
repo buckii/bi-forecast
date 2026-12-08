@@ -23,6 +23,7 @@ class RevenueCalculator {
     this.pipedrive = new PipedriveService(companyId)
     this.clientAliasesMap = null
     this.clientNamesMap = null
+    this.clientNamesLoad = null
     this.isUsingArchive = false
     this.isUsingFallback = false // True when archive exists but has no QB/Pipedrive data
     this.archivedData = null
@@ -132,21 +133,20 @@ class RevenueCalculator {
    * Best effort: if QuickBooks is unavailable (archive-only mode, expired token),
    * matching falls back to aliases plus whatever names appear in the loaded data.
    */
-  async loadClientNames() {
-    if (this.clientNamesMap !== null) return this.clientNamesMap
+  loadClientNames() {
+    this.clientNamesLoad ??= this.fetchClientNames()
+    return this.clientNamesLoad
+  }
 
-    this.clientNamesMap = {}
-
+  async fetchClientNames() {
     try {
-      const customers = await this.qbo.getCustomers()
-      customers.forEach((customer) => {
-        this.registerClientName(customer.DisplayName)
-        this.registerClientName(customer.CompanyName)
-      })
+      const names = await this.qbo.getCustomerNames()
+      names.forEach((name) => this.registerClientName(name))
     } catch (error) {
       console.error('Error loading QuickBooks customers for name matching:', error.message)
     }
 
+    this.clientNamesMap ??= {}
     return this.clientNamesMap
   }
 

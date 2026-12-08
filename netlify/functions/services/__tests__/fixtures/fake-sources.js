@@ -180,6 +180,7 @@ export function useFakeSources(calculator) {
   }
 
   calculator.qbo.getAccessToken = async () => ({ accessToken: 'test', realmId: 'test' })
+  calculator.qbo.getCustomerNames = async () => records.Customer.map((customer) => customer.DisplayName)
   calculator.qbo.makeRequest = async (endpoint) => {
     if (endpoint.startsWith('query?query=')) return answerQuery(decodeURIComponent(endpoint.slice(12)), records)
     if (endpoint.startsWith('reports/TransactionList')) {
