@@ -5,9 +5,6 @@ import { useRevenueStore } from '../stores/revenue'
 
 export const BASE_COMPONENTS = ['invoiced', 'journalEntries', 'delayedCharges', 'monthlyRecurring', 'wonUnscheduled']
 
-// QuickBooks rate-limits bursts, so components are fetched one at a time with spacing.
-const COMPONENT_DELAY_MS = 100
-
 // A range wider than this is not reachable from the chart controls; the cap exists so a bad
 // date pair cannot spin.
 const MAX_RANGE_MONTHS = 36
@@ -120,13 +117,16 @@ export function useTransactionDetails(props) {
       }
 
       const params = requestParams(forceRefresh)
-      const results = []
-
-      for (const component of components) {
-        await new Promise((resolve) => setTimeout(resolve, COMPONENT_DELAY_MS))
-        results.push(await fetchComponent(component, params))
+      const loadComponent = async (component) => {
+        const result = await fetchComponent(component, params)
         advance(component)
+        return result
       }
+
+      // One request first leaves a fresh QuickBooks token, since parallel refreshes of Intuit's rotating token fail
+      const [firstComponent, ...remainingComponents] = components
+      const firstResult = await loadComponent(firstComponent)
+      const results = [firstResult, ...(await Promise.all(remainingComponents.map(loadComponent)))]
 
       allTransactions.value = results.flatMap((result) => result.transactions)
 

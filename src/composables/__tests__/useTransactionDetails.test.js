@@ -102,6 +102,58 @@ describe('useTransactionDetails', () => {
     expect(details.loadingProgress.value).toBe(100)
   })
 
+  describe('with requests held open', () => {
+    let held
+
+    beforeEach(() => {
+      held = []
+      global.fetch = vi.fn((url) => new Promise((resolve) => held.push({ url, resolve })))
+    })
+
+    function release(request) {
+      const component = new URL(request.url, 'http://x').searchParams.get('component')
+      request.resolve(jsonResponse({ transactions: [{ id: component, amount: 1 }] }))
+    }
+
+    it('waits for the first component, then requests the rest together', async () => {
+      const details = useTransactionDetails({ month: '2026-09-01' })
+      const pending = details.loadAllData()
+      await vi.runAllTimersAsync()
+
+      expect(held).toHaveLength(1)
+      expect(held[0].url).toContain('component=invoiced')
+
+      release(held[0])
+      await vi.runAllTimersAsync()
+
+      expect(held).toHaveLength(6)
+
+      held.slice(1).forEach(release)
+      await pending
+      expect(details.loadingProgress.value).toBe(100)
+    })
+
+    it('keeps component order when later requests finish out of order', async () => {
+      const details = useTransactionDetails({ month: '2026-09-01' })
+      const pending = details.loadAllData()
+      await vi.runAllTimersAsync()
+      release(held[0])
+      await vi.runAllTimersAsync()
+
+      held.slice(1).reverse().forEach(release)
+      await pending
+
+      expect(details.allTransactions.value.map((transaction) => transaction.id)).toEqual([
+        'invoiced',
+        'journalEntries',
+        'delayedCharges',
+        'monthlyRecurring',
+        'wonUnscheduled',
+        'weightedSales',
+      ])
+    })
+  })
+
   it('keeps going when one component fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     global.fetch = vi.fn(async (url) => {
