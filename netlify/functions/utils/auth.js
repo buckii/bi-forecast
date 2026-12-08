@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken')
+const { ObjectId } = require('mongodb')
 const { getCollection } = require('./database.js')
 const { verifyGoogleToken } = require('./google-token.js')
 
@@ -9,8 +10,36 @@ function jwtSecret() {
   return secret
 }
 
+const JOB_AUDIENCE = 'background-job'
+
 function generateToken(payload) {
   return jwt.sign(payload, jwtSecret(), { expiresIn: '7d' })
+}
+
+function signJobToken(companyId) {
+  return jwt.sign({ companyId: String(companyId) }, jwtSecret(), { audience: JOB_AUDIENCE, expiresIn: '5m' })
+}
+
+function verifyJobToken(token) {
+  const secret = jwtSecret()
+
+  try {
+    return jwt.verify(token, secret, { audience: JOB_AUDIENCE }).companyId
+  } catch {
+    throw new Error('Invalid token')
+  }
+}
+
+// A background function is reachable by URL, so this always requires a job token, on localhost too.
+async function authenticateJob(event) {
+  const companyId = verifyJobToken(getAuthorizationToken(event))
+  if (!ObjectId.isValid(companyId)) throw new Error('Invalid token')
+
+  const companiesCollection = await getCollection('companies')
+  const company = await companiesCollection.findOne({ _id: new ObjectId(companyId) })
+  if (!company) throw new Error('Company not found')
+
+  return { user: null, company }
 }
 
 function verifyToken(token) {
@@ -149,12 +178,12 @@ async function getCurrentUser(event) {
   // Normal authentication flow - this will throw if no token provided
   const token = getAuthorizationToken(event)
   const decoded = verifyToken(token)
+  if (!decoded.userId) throw new Error('Invalid token')
 
   const usersCollection = await getCollection('users')
   const companiesCollection = await getCollection('companies')
 
   // Try to find user with ObjectId conversion
-  const { ObjectId } = require('mongodb')
   const userId = typeof decoded.userId === 'string' ? new ObjectId(decoded.userId) : decoded.userId
 
   const user = await usersCollection.findOne({ _id: userId })
@@ -181,6 +210,9 @@ async function getCurrentUser(event) {
 module.exports = {
   generateToken,
   verifyToken,
+  signJobToken,
+  verifyJobToken,
+  authenticateJob,
   verifyGoogleToken,
   getOrCreateUser,
   getAuthorizationToken,

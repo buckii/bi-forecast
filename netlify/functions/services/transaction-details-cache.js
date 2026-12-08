@@ -3,6 +3,9 @@ const RevenueCalculator = require('./revenue-calculator.js')
 const { startOfMonth, format, addMonths } = require('date-fns')
 const { COMPONENT_NAMES, fetchMonthTransactions } = require('./transaction-components/index.js')
 const { startOfDay, todayDate } = require('../utils/dates.js')
+const { signJobToken } = require('../utils/auth.js')
+
+const PREFETCH_FUNCTION_PATH = '/.netlify/functions/prefetch-transaction-details-background'
 
 /** The cache key's day component, as UTC midnight. */
 function cacheDay(asOfDate) {
@@ -207,8 +210,24 @@ async function cacheTransactionDetails(companyId, month, data, asOfDate = null, 
   }
 }
 
+// Best effort: the background function outlives the caller's response, and a failure never fails the caller.
+async function startTransactionPrefetch(companyId) {
+  try {
+    if (!process.env.URL) throw new Error('URL is not set')
+
+    const response = await fetch(`${process.env.URL}${PREFETCH_FUNCTION_PATH}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${signJobToken(companyId)}` },
+    })
+    if (!response.ok) throw new Error(`status ${response.status}`)
+  } catch (err) {
+    console.error(`[Transaction Details Cache] Could not start prefetch for company ${companyId}:`, err.message)
+  }
+}
+
 module.exports = {
   prefetchTransactionDetails,
+  startTransactionPrefetch,
   getCachedTransactionDetails,
   cacheTransactionDetails,
 }

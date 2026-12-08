@@ -14,6 +14,9 @@
 [build.environment]
   NODE_VERSION = "22"
 
+[functions."scheduled-prefetch"]
+  schedule = "0 9 * * *"
+
 [[headers]]
   for = "/*"
   [headers.values]

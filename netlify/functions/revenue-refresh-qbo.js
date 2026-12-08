@@ -1,10 +1,9 @@
 // Full QuickBooks refresh: recalculates from live QB data, replaces today's archive, then warms the
-// transaction-details cache in the background.
+// transaction-details cache through the background prefetch function.
 const { createHandler } = require('./utils/handler.js')
 const RevenueCalculator = require('./services/revenue-calculator.js')
 const { upsertTodaysArchive } = require('./services/archives.js')
-const { prefetchTransactionDetails } = require('./services/transaction-details-cache.js')
-const { todayDate } = require('./utils/dates.js')
+const { startTransactionPrefetch } = require('./services/transaction-details-cache.js')
 
 // 3 prior + current + 12 forward, so the 1-Year Forecast's final month has data.
 const FORECAST_MONTHS = 16
@@ -24,10 +23,7 @@ exports.handler = createHandler(
 
     await upsertTodaysArchive(company._id, { months, exceptions, balances })
 
-    // Background: the response should not wait on 6 months of prefetching.
-    prefetchTransactionDetails(company._id, todayDate())
-      .then((result) => console.log(`[QBO Refresh] Prefetched ${result.monthsCached} months`))
-      .catch((err) => console.error('[QBO Refresh] Prefetch failed:', err))
+    await startTransactionPrefetch(company._id)
 
     return {
       message: 'QuickBooks data refreshed successfully',
