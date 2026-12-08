@@ -15,6 +15,7 @@ A multi-tenant Progressive Web Application for revenue forecasting that integrat
 - **Exception Tracking**: Monitor overdue deals, past charges, and unscheduled items
 - **Balance Monitoring**: Asset accounts and aged A/R reporting with payment recording
 - **Receive Payment**: Find a client's open invoices by name and record one QuickBooks payment across several of them
+- **Revenue by Client**: Month × client table for a chosen range of up to 24 months, loaded on demand with a progress bar; the range lives in the URL so a link reopens it
 - **Expenses by Vendor**: Month × vendor table from the QuickBooks Expenses by Vendor Summary, with CSV, PDF and Google Sheets export
 - **Revenue by Year**: Calendar-year revenue from new vs existing clients, recurring vs project vs product, and revenue per employee, from the QuickBooks Profit and Loss by customer
 - **Mobile Responsive**: Optimized for mobile and desktop with touch interactions
@@ -331,6 +332,7 @@ This allows secure HTTPS access to your local development server for webhook tes
 - **revenue_archives** - Daily snapshots of all revenue data with enhanced calculations
 - **transaction_details_cache** - Prefetched transaction details for 6 months (prev 2, current, next 3) with 30-day TTL
 - **exceptions** - Tracked exception items
+- **customer_names_cache** - QuickBooks customer names used to attribute journal entries, one per company, reused for an hour
 - **client_aliases** - Client name mappings for accurate revenue attribution across systems (spelling variants only; exact names are matched automatically from the QuickBooks customer list)
 
 ### Netlify Functions (API Endpoints)
@@ -348,6 +350,7 @@ This allows secure HTTPS access to your local development server for webhook tes
 - `revenue-refresh-qbo.js` - Manual QuickBooks data refresh with optimized API calls and background transaction caching
 - `revenue-refresh-pipedrive.js` - Manual Pipedrive data refresh reusing existing QB data to minimize API calls
 - `transaction-details.js` - Drill-down transaction data with cache-first retrieval
+- `transaction-details-month.js` - All six components' transactions for one `?month=YYYY-MM`, cache-first, for Revenue by Client
 - `expenses-by-vendor.js` - Monthly vendor expenses for `?start=YYYY-MM&end=YYYY-MM` (up to 24 months) from the QuickBooks `VendorExpenses` report
 - `revenue-by-year.js` - One calendar year's income by account and by client for `?year=YYYY`, from the QuickBooks `ProfitAndLoss` report summarized by customer
 - `invoices-list.js` - Open invoices, every page, live or as of an archived date
