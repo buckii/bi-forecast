@@ -36,6 +36,7 @@ async function getMonthlyRecurringTransactions(calculator, startDate, endDate, m
   // Recurring is projected only for future months; past and current months have it invoiced already.
   if (monthDate <= startOfMonth(new Date())) return []
 
+  await calculator.loadClientNames()
   const baseline = await getLatestSourceMonthForMRR(calculator)
   const transactions = baseline.transactions.map((baselineTxn) => ({
     ...baselineTxn,

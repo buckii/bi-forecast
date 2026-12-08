@@ -89,7 +89,7 @@ exports.handler = createHandler({ errorMessage: 'Failed to get transaction detai
   }
 
   const calculator = new RevenueCalculator(company._id)
-  await Promise.all([calculator.loadClientAliases(), calculator.loadClientNames()])
+  await calculator.loadClientAliases()
 
   if (asOf) {
     try {
