@@ -83,7 +83,7 @@ npm run deploy          # Build and deploy to Netlify production
   - `transaction-components/` - Transaction-level detail per component, behind one dispatch map
   - `quickbooks.js` - QB API wrapper with caching
   - `pipedrive.js` - Pipedrive API wrapper
-  - `transaction-details-cache.js` - Prefetching service
+  - `transaction-details-cache.js` - Prefetching service; `startTransactionPrefetch` hands it to the background function
   - `archives.js` - Reads and writes `revenue_archives`, keyed by UTC midnight
   - `journal-entries.js` - Builds shift and spread entries
   - `journal-entry-pairs.js` - Detects revenue-shift pairs
@@ -94,7 +94,9 @@ npm run deploy          # Build and deploy to Netlify production
   - `dates.js` - UTC date-only helpers
   - `format.js` - Currency and percent formatting for function output
   - `google-token.js` - Google ID token verification
-  - `auth.js`, `database.js`, `encryption.js`, `response.js`, `env-validation.js`
+  - `auth.js` - sessions, plus `signJobToken` / `authenticateJob`: a 5-minute token (audience `background-job`)
+    that a background function requires on every call. A job token is never accepted as a session.
+  - `database.js`, `encryption.js`, `response.js`, `env-validation.js`
 
 ### Writing a function
 
@@ -124,7 +126,7 @@ Collections:
 - `companies` - Multi-tenant company data
 - `users` - User profiles with company associations
 - `oauth_tokens` - Encrypted API credentials
-- `revenue_archives` - Daily snapshots (created at 3am ET)
+- `revenue_archives` - Daily snapshots, written by the refresh endpoints (`scheduled-archive` has no schedule)
 - `transaction_details_cache` - 6-month prefetch cache (30-day TTL)
 - `client_aliases` - Name mappings for revenue attribution
 
@@ -314,7 +316,8 @@ product, other, discounts): a default from its name, overridden per account id i
 ### Transaction Caching Strategy
 
 - **Prefetch Window**: 6 months (prev 2, current, next 3)
-- **Trigger**: Background job during QB/PD refresh
+- **Trigger**: QB refresh and the daily `scheduled-prefetch` call `startTransactionPrefetch`, which POSTs to
+  `prefetch-transaction-details-background`. An un-awaited promise dies when Lambda freezes after the response.
 - **Fetchers**: the prefetch calls the same `COMPONENT_FETCHERS` as `transaction-details`, so a
   cached month and a live one carry the same client attribution
 - **Purpose**: Instant chart drill-down without API calls
@@ -327,7 +330,9 @@ product, other, discounts): a default from its name, overridden per account id i
 - `auth-*.js` - Authentication endpoints
 - `revenue-*.js` - Revenue data endpoints
 - `qbo-*.js` - QuickBooks OAuth flow
-- `scheduled-*.js` - Cron jobs (daily archive at 3am ET)
+- `scheduled-*.js` - Cron jobs, scheduled in `netlify.toml`: `scheduled-prefetch` at 09:00 UTC. `scheduled-archive` has no schedule.
+- `*-background.js` - Netlify background functions (202 at once, 15-minute limit). Reachable by URL, so each
+  authenticates with `authenticateJob`. `prefetch-transaction-details-background` warms the drill-down cache.
 - `share-*.js` - Slack sharing endpoints
 - `utils/` - Shared utilities (handler wrapper, auth, dates, format, database, responses)
 - `services/` - Business logic (keep functions thin, logic in services)
@@ -371,7 +376,7 @@ Required for local development (see `.env.example`):
 
 2. **Weighted sales toggle**: Transaction details modal must sync with Dashboard toggle state. Always pass `includeWeightedSales` parameter.
 
-3. **Archive dates**: Archives are created at 3am ET daily. Comparison dates before the first archive will 404.
+3. **Archive dates**: An archive exists only for days someone refreshed. A comparison date with no archive will 404.
 
 4. **Client aliases**: Revenue attribution requires client name matching. Use the client aliases system for consistent tracking across QB and Pipedrive. Aliases are for genuine spelling variants only — a client spelled the same way in QB does **not** need an alias record to be attributed (see Journal Entry Client Attribution).
 
@@ -418,4 +423,3 @@ Balances chart drill-down performance against storage. Covers typical user navig
 - Provides historical "point in time" views
 - Reduces API calls (reuse archived data)
 - Enables comparison features
-- Scheduled archiving ensures fresh data each morning

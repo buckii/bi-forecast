@@ -18,7 +18,7 @@ A multi-tenant Progressive Web Application for revenue forecasting that integrat
 - **Expenses by Vendor**: Month × vendor table from the QuickBooks Expenses by Vendor Summary, with CSV, PDF and Google Sheets export
 - **Revenue by Year**: Calendar-year revenue from new vs existing clients, recurring vs project vs product, and revenue per employee, from the QuickBooks Profit and Loss by customer
 - **Mobile Responsive**: Optimized for mobile and desktop with touch interactions
-- **Automated Refresh**: Scheduled daily data refresh at 3am ET via Netlify functions
+- **Automated Cache Warm-up**: Transaction details are prefetched daily and after each QuickBooks refresh
 - **Real-time Timestamps**: Live refresh status with tooltips showing exact refresh times
 - **Multi-month Deal Distribution**: Proper weighted sales calculation across project durations
 - **Enhanced Transaction Details**: Comprehensive breakdowns with invoice-level details
@@ -233,8 +233,7 @@ This allows secure HTTPS access to your local development server for webhook tes
    - Update URLs to production values
 
 3. **Enable Scheduled Functions**
-   - Install the scheduled functions plugin
-   - Configure the daily archive function to run at 3am ET
+   - Schedules are set in `netlify.toml`; after a deploy, check the Functions tab shows `scheduled-prefetch` as Scheduled
 
 4. **Deploy**
    ```bash
@@ -378,7 +377,9 @@ This allows secure HTTPS access to your local development server for webhook tes
 
 #### Scheduled Tasks
 
-- `scheduled-archive.js` - Daily data archiving (3am ET)
+- `scheduled-prefetch.js` - Starts the transaction prefetch for every company daily at 09:00 UTC (schedule in `netlify.toml`)
+- `prefetch-transaction-details-background.js` - Background function that fills the 6-month transaction cache; requires a server-signed job token
+- `scheduled-archive.js` - Archives a day's data. Not on a schedule today; archives are written by the refresh endpoints
 
 #### Development & Testing
 
