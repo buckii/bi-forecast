@@ -16,6 +16,9 @@ const { getBalances } = require('./balances.js')
 const { withinDates } = require('./qb-records.js')
 const { fetchAllQBOData, fetchAllPipedriveData } = require('./revenue-sources.js')
 
+// The entries this app writes start with the client: "Sulam 4 pts invoiced…", "Sulam monthly share Invoice…".
+const LEADING_CLIENT_NAME = /^\s*(.{4,}?)\s+(?:\d[\d.]*\s*pts\b|monthly share\b)/i
+
 class RevenueCalculator {
   constructor(companyId) {
     this.companyId = companyId
@@ -190,7 +193,8 @@ class RevenueCalculator {
       }
     }
 
-    return null
+    const leadingName = LEADING_CLIENT_NAME.exec(text)?.[1]
+    return leadingName ? this.resolveClientName(leadingName.trim()) : null
   }
 
   async calculateMonthlyRevenue(months = 18, startOffset = -6) {

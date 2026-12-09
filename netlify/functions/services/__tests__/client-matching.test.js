@@ -27,6 +27,15 @@ describe('client matching for journal entries', () => {
     )
   })
 
+  it('names an unknown client from the start of an entry this app wrote', () => {
+    expect(calculator.matchClientFromText('Sulam 9.5 pts invoiced Aug 2026, done Sep 2026')).toBe('Sulam')
+    expect(calculator.matchClientFromText('Grace Clinics monthly share Invoice 126200')).toBe('Grace Clinics')
+  })
+
+  it('finds no client in text that names none', () => {
+    expect(calculator.matchClientFromText('Year-end accrual adjustment')).toBeNull()
+  })
+
   it('still matches via client aliases', () => {
     expect(calculator.matchClientFromText('CSCC 4 pts invoiced Aug 2026')).toBe('Columbus State Community College')
   })
