@@ -18,6 +18,7 @@ A multi-tenant Progressive Web Application for revenue forecasting that integrat
 - **Revenue by Client**: Month × client table for a chosen range of up to 24 months, loaded on demand with a progress bar; the range lives in the URL so a link reopens it
 - **Expenses by Vendor**: Month × vendor table from the QuickBooks Expenses by Vendor Summary, with CSV, PDF and Google Sheets export
 - **Revenue by Year**: Calendar-year revenue from new vs existing clients, recurring vs project vs product, and revenue per employee, from the QuickBooks Profit and Loss by customer
+- **Claude Connector (MCP)**: Add `https://<your-site>/mcp` as a custom connector in claude.ai or Claude Desktop to ask about revenue by year and by client, and to compare two periods. Read-only; each person approves it once and can disconnect it in Settings → AI Tools. See `docs/mcp.md`
 - **Mobile Responsive**: Optimized for mobile and desktop with touch interactions
 - **Automated Cache Warm-up**: Transaction details are prefetched daily and after each QuickBooks refresh
 - **Real-time Timestamps**: Live refresh status with tooltips showing exact refresh times
@@ -332,6 +333,7 @@ This allows secure HTTPS access to your local development server for webhook tes
 - **revenue_archives** - Daily snapshots of all revenue data with enhanced calculations
 - **transaction_details_cache** - Prefetched transaction details for last year through next year with 30-day TTL
 - **exceptions** - Tracked exception items
+- **oauth_clients**, **oauth_codes**, **mcp_grants** - AI tools connected over MCP; tokens are stored only as hashes. Indexes come from `npm run indexes`
 - **customer_names_cache** - QuickBooks customer names used to attribute journal entries, one per company, reused for an hour
 - **client_aliases** - Client name mappings for accurate revenue attribution across systems (spelling variants only; exact names are matched automatically from the QuickBooks customer list)
 
@@ -377,6 +379,13 @@ This allows secure HTTPS access to your local development server for webhook tes
 - `share-chart.js` - Post the forecast chart to Slack as a PNG
 - `share-client-revenue.js` - Post the client revenue breakdown as a formatted Block Kit message, with the pie chart attached as a thread reply
 - `services/slack.js` - Slack API wrapper (messages, Block Kit, threaded file uploads)
+
+#### MCP Server
+
+- `mcp.js` - Read-only MCP endpoint at `/mcp` with four tools: `revenue_by_year`, `revenue_by_client`, `compare_clients`, `client_detail`
+- `oauth-register.js`, `oauth-authorize.js`, `oauth-token.js`, `oauth-metadata.js`, `oauth-resource.js` - The OAuth sign-in an AI tool connects through
+- `mcp-grants.js` - Lists and disconnects the signed-in user's connected tools
+- `services/mcp-tools.js`, `services/client-reports.js` - Tool definitions and the reports behind them
 
 #### Scheduled Tasks
 
