@@ -1,6 +1,6 @@
 // Transaction-level detail behind the QuickBooks revenue components.
 
-const { createdByAsOf, withinDates } = require('../qb-records.js')
+const { createdByAsOf, customerName, withinDates } = require('../qb-records.js')
 
 async function getInvoicedTransactions(calculator, startDate, endDate, asOf = null) {
   const invoices = await calculator.qbo.getInvoices(startDate, endDate)
@@ -13,9 +13,9 @@ async function getInvoicedTransactions(calculator, startDate, endDate, asOf = nu
     docNumber: invoice.DocNumber,
     date: invoice.TxnDate,
     amount: invoice.TotalAmt || 0,
-    customer: invoice.CustomerRef?.name || 'Unknown Customer',
+    customer: customerName(invoice),
     clientRaw: invoice.CustomerRef?.name || 'Unknown Customer',
-    clientNormalized: calculator.resolveClientName(invoice.CustomerRef?.name || 'Unknown Customer'),
+    clientNormalized: calculator.resolveClientName(customerName(invoice)),
     description: `Invoice ${invoice.DocNumber}`,
     details: {
       balance: invoice.Balance || 0,
@@ -179,9 +179,9 @@ async function getDelayedChargeTransactions(calculator, startDate, endDate, asOf
     docNumber: charge.DocNumber,
     date: charge.TxnDate,
     amount: charge.TotalAmt || 0,
-    customer: charge.CustomerRef?.name || 'Unknown Customer',
+    customer: customerName(charge),
     clientRaw: charge.CustomerRef?.name || 'Unknown Customer',
-    clientNormalized: calculator.resolveClientName(charge.CustomerRef?.name || 'Unknown Customer'),
+    clientNormalized: calculator.resolveClientName(customerName(charge)),
     description: '',
     details: {
       balance: charge.Balance || 0,

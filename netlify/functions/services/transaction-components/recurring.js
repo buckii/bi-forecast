@@ -2,6 +2,7 @@
 // recent month that actually has recurring invoices.
 
 const { startOfMonth, endOfMonth, format, addMonths } = require('date-fns')
+const { customerName } = require('../qb-records.js')
 const { isMonthlyInvoiceLine, isMonthlyRevenueJournalLine, monthlyJournalLineAmount } = require('../qb-accounts.js')
 
 const sumAmounts = (items) => items.reduce((total, item) => total + (item.amount || 0), 0)
@@ -17,7 +18,7 @@ function monthlyInvoiceLines(invoice) {
 }
 
 function monthlyInvoiceTransaction(calculator, invoice, lines, { description, details }) {
-  const customer = invoice.CustomerRef?.name || 'Unknown Customer'
+  const customer = customerName(invoice)
   return {
     id: `mr-${invoice.Id}`,
     type: 'monthlyRecurring',

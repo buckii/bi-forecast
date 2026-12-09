@@ -16,4 +16,10 @@ function createdByAsOf(calculator, records, asOf) {
   return records.filter((record) => !record.MetaData?.CreateTime || new Date(record.MetaData.CreateTime) <= cutoff)
 }
 
-module.exports = { withinDates, createdByAsOf }
+// A delayed charge names a sub-customer as 'Parent:Child' where an invoice names it 'Child', so both use the last part.
+function customerName(record) {
+  const name = record.CustomerRef?.name || ''
+  return name.slice(name.lastIndexOf(':') + 1).trim() || 'Unknown Customer'
+}
+
+module.exports = { withinDates, createdByAsOf, customerName }
