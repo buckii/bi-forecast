@@ -330,7 +330,7 @@ This allows secure HTTPS access to your local development server for webhook tes
 - **users** - User profiles with company associations
 - **oauth_tokens** - Encrypted API credentials per company
 - **revenue_archives** - Daily snapshots of all revenue data with enhanced calculations
-- **transaction_details_cache** - Prefetched transaction details for 6 months (prev 2, current, next 3) with 30-day TTL
+- **transaction_details_cache** - Prefetched transaction details for last year through next year with 30-day TTL
 - **exceptions** - Tracked exception items
 - **customer_names_cache** - QuickBooks customer names used to attribute journal entries, one per company, reused for an hour
 - **client_aliases** - Client name mappings for accurate revenue attribution across systems (spelling variants only; exact names are matched automatically from the QuickBooks customer list)
@@ -356,7 +356,7 @@ This allows secure HTTPS access to your local development server for webhook tes
 - `invoices-list.js` - Open invoices, every page, live or as of an archived date
 - `payment-record.js` - One QuickBooks payment applied across one or more invoices of the same customer
 - `metrics-plain.cjs` - **Unauthenticated** plain-text endpoint returning 10 key metrics, one rounded integer per line for spreadsheet paste: 30d unbilled, 1-year forecast, 3-month forecast, 3-month won, AR, days cash, then days of work — won @ target margin, forecasted @ target margin, won @ break-even, forecasted @ break-even. Accepts optional `?as_of=YYYY-MM-DD` for historical snapshots. Selects the archive stamped during the as-of day (matching the dashboard's data) rather than a stale prior archive
-- `services/transaction-details-cache.js` - Transaction details prefetching and caching service (6-month window)
+- `services/transaction-details-cache.js` - Transaction details prefetching and caching service (last year through next year)
 - `services/revenue-calculator.js` - Core revenue calculation engine with data caching and API call optimization
 
 #### OAuth & API Management
@@ -380,8 +380,8 @@ This allows secure HTTPS access to your local development server for webhook tes
 
 #### Scheduled Tasks
 
-- `scheduled-prefetch.js` - Starts the transaction prefetch for every company daily at 09:00 UTC (schedule in `netlify.toml`)
-- `prefetch-transaction-details-background.js` - Background function that fills the 6-month transaction cache; requires a server-signed job token
+- `scheduled-prefetch.js` - Starts the transaction prefetch for every company at 00:05 and 09:05 UTC (schedule in `netlify.toml`)
+- `prefetch-transaction-details-background.js` - Background function that fills the transaction cache; requires a server-signed job token
 - `scheduled-archive.js` - Archives a day's data. Not on a schedule today; archives are written by the refresh endpoints
 
 #### Development & Testing

@@ -127,7 +127,7 @@ Collections:
 - `users` - User profiles with company associations
 - `oauth_tokens` - Encrypted API credentials
 - `revenue_archives` - Daily snapshots, written by the refresh endpoints (`scheduled-archive` has no schedule)
-- `transaction_details_cache` - 6-month prefetch cache (30-day TTL)
+- `transaction_details_cache` - prefetch cache, last year through next year, keyed by UTC day (30-day TTL)
 - `client_aliases` - Name mappings for revenue attribution
 - `customer_names_cache` - QuickBooks customer names for journal entry matching, one per company, reused for an hour
 - `oauth_clients`, `oauth_codes`, `mcp_grants` - AI tools connected over MCP (see `docs/mcp.md`). Indexes: `npm run indexes`
@@ -251,7 +251,8 @@ It matches against two sources, **longest candidate first** (so "Vineyard Commun
 
 Source 2 is why an unaliased client still groups correctly. `loadClientNames()` is best-effort: if QuickBooks is unavailable (archive-only mode, expired token) it logs and falls back to aliases alone. Names shorter than 4 characters are ignored — they substring-match far too much free text. A match is passed back through `resolveClientName()`, so an exact name that is itself an alias resolves to the primary.
 
-Unmatched entries fall back to `'N/A'`. Call `loadClientNames()` alongside `loadClientAliases()` in any new entry point that attributes journal entries.
+An entry that matches no known name takes the text before "N pts" or "monthly share" as its client, the way this
+app words its own entries, so it shows under that name. Only an entry with neither falls back to `'N/A'`. Call `loadClientNames()` alongside `loadClientAliases()` in any new entry point that attributes journal entries.
 
 **Journal Entry Filtering**: account classification lives in `services/qb-accounts.js` so the
 calculator and the endpoints cannot drift apart:
@@ -320,7 +321,7 @@ product, other, discounts): a default from its name, overridden per account id i
 
 ### Transaction Caching Strategy
 
-- **Prefetch Window**: 6 months (prev 2, current, next 3)
+- **Prefetch Window**: last year through next year (36 months), the six around today first (`prefetchMonths`)
 - **Trigger**: QB refresh and the daily `scheduled-prefetch` call `startTransactionPrefetch`, which POSTs to
   `prefetch-transaction-details-background`. An un-awaited promise dies when Lambda freezes after the response.
 - **Fetchers**: the prefetch calls the same `COMPONENT_FETCHERS` as `transaction-details`, so a
@@ -335,7 +336,7 @@ product, other, discounts): a default from its name, overridden per account id i
 - `auth-*.js` - Authentication endpoints
 - `revenue-*.js` - Revenue data endpoints
 - `qbo-*.js` - QuickBooks OAuth flow
-- `scheduled-*.js` - Cron jobs, scheduled in `netlify.toml`: `scheduled-prefetch` at 09:00 UTC. `scheduled-archive` has no schedule.
+- `scheduled-*.js` - Cron jobs, scheduled in `netlify.toml`: `scheduled-prefetch` at 00:05 and 09:05 UTC, because the cache starts empty each UTC day. `scheduled-archive` has no schedule.
 - `*-background.js` - Netlify background functions (202 at once, 15-minute limit). Reachable by URL, so each
   authenticates with `authenticateJob`. `prefetch-transaction-details-background` warms the drill-down cache.
 - `share-*.js` - Slack sharing endpoints
@@ -421,9 +422,10 @@ AWS Lambda (which powers Netlify Functions) requires CommonJS. All `netlify/func
 - Pipedrive refresh includes fallback mode detection to prevent overwriting good QB data with incomplete filtered data
 - Allows targeted refreshes to minimize API usage
 
-### Why 6-month transaction cache?
+### Why a three-year transaction cache?
 
-Balances chart drill-down performance against storage. Covers typical user navigation patterns (prev 2 months, current, next 3).
+The chart drill-down needs the six months around today, which load first. Revenue by Client and the MCP tools
+compare whole years, and a cold month costs 2 to 3 seconds, so the rest of last year through next year follows.
 
 ### Why archives instead of live calculation?
 

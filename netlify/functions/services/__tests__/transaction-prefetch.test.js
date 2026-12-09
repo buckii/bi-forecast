@@ -54,3 +54,18 @@ describe('startTransactionPrefetch', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
+
+describe('prefetchMonths', () => {
+  it('warms the six months around today first, then the rest of last year through next year', async () => {
+    const { prefetchMonths } = await import('../transaction-details-cache.js')
+    const keys = prefetchMonths(new Date(2026, 11, 9)).map(
+      (month) => `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`,
+    )
+
+    expect(keys.slice(0, 6)).toEqual(['2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'])
+    expect(keys).toHaveLength(36)
+    expect(new Set(keys).size).toBe(36)
+    expect([...keys].sort().at(0)).toBe('2025-01')
+    expect([...keys].sort().at(-1)).toBe('2027-12')
+  })
+})

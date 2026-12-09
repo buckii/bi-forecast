@@ -14,8 +14,9 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Twice a day: the cache is keyed by UTC day, so it starts empty at midnight UTC (evening in Ohio).
 [functions."scheduled-prefetch"]
-  schedule = "0 9 * * *"
+  schedule = "5 0,9 * * *"
 
 [[headers]]
   for = "/*"

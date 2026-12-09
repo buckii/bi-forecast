@@ -12,9 +12,24 @@ function cacheDay(asOfDate) {
   return asOfDate ? startOfDay(asOfDate) : todayDate()
 }
 
+const NEAR_MONTH_OFFSETS = [-2, -1, 0, 1, 2, 3]
+
+/**
+ * The months to warm: the six around today first, because the chart drill-down needs them soonest, then the
+ * rest of last year through next year for Revenue by Client and the MCP tools.
+ * @returns {Date[]}
+ */
+function prefetchMonths(effectiveDate) {
+  const currentMonth = startOfMonth(effectiveDate)
+  const nearMonths = NEAR_MONTH_OFFSETS.map((offset) => addMonths(currentMonth, offset))
+  const firstMonth = new Date(currentMonth.getFullYear() - 1, 0, 1)
+  const threeYears = Array.from({ length: 36 }, (unused, index) => addMonths(firstMonth, index))
+  const isNear = (month) => nearMonths.some((near) => near.getTime() === month.getTime())
+  return [...nearMonths, ...threeYears.filter((month) => !isNear(month))]
+}
+
 /**
  * Prefetch and cache transaction details for quick loading
- * Caches data for previous month, current month, and next month
  *
  * @param {string|ObjectId} companyId - The company ID
  * @param {Date} asOfDate - Optional: the date to use for the snapshot (defaults to today)
@@ -44,16 +59,7 @@ async function prefetchTransactionDetails(companyId, asOfDate = null) {
       }
     }
 
-    // Calculate months to prefetch: previous 2, current, next 3 (6 months total)
-    const currentMonth = startOfMonth(effectiveDate)
-    const monthsToCache = [
-      addMonths(currentMonth, -2), // 2 months ago
-      addMonths(currentMonth, -1), // Previous month
-      currentMonth, // Current month
-      addMonths(currentMonth, 1), // Next month
-      addMonths(currentMonth, 2), // 2 months out
-      addMonths(currentMonth, 3), // 3 months out
-    ]
+    const monthsToCache = prefetchMonths(effectiveDate)
 
     const cacheCollection = await getCollection('transaction_details_cache')
 
@@ -226,6 +232,7 @@ async function startTransactionPrefetch(companyId) {
 }
 
 module.exports = {
+  prefetchMonths,
   prefetchTransactionDetails,
   startTransactionPrefetch,
   getCachedTransactionDetails,
