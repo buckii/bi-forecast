@@ -20,11 +20,13 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "reconcile": "node scripts/reconcile-revenue.js"
+    "reconcile": "node scripts/reconcile-revenue.js",
+    "indexes": "node scripts/indexes.cjs"
   },
   "dependencies": {
     "@google-cloud/local-auth": "^3.0.1",
     "@heroicons/vue": "^2.2.0",
+    "@modelcontextprotocol/sdk": "^1.31.0",
     "@netlify/functions": "^4.2.2",
     "@vueuse/core": "^13.7.0",
     "autoprefixer": "^10.4.21",

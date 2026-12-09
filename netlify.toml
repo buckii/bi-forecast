@@ -23,13 +23,86 @@
     Cross-Origin-Opener-Policy = "same-origin-allow-popups"
     Cross-Origin-Embedder-Policy = "unsafe-none"
 
+# The consent page must not be framed, or another site could trick a click on Allow.
+[[headers]]
+  for = "/oauth/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'"
+
+[[redirects]]
+  from = "/api/oauth-register"
+  to = "/.netlify/functions/oauth-register"
+  status = 200
+
+  [redirects.rate_limit]
+    window_limit = 10
+    window_size = 60
+    aggregate_by = ["ip", "domain"]
+
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/:splat"
   status = 200
 
+[[redirects]]
+  from = "/mcp"
+  to = "/.netlify/functions/mcp"
+  status = 200
+
+[[redirects]]
+  from = "/.well-known/oauth-protected-resource"
+  to = "/.netlify/functions/oauth-resource"
+  status = 200
+
+[[redirects]]
+  from = "/.well-known/oauth-protected-resource/*"
+  to = "/.netlify/functions/oauth-resource"
+  status = 200
+
+[[redirects]]
+  from = "/.well-known/oauth-authorization-server"
+  to = "/.netlify/functions/oauth-metadata"
+  status = 200
+
 # SPA fallback for production only - dev mode doesn't need this
+# A context's redirects replace the top-level list rather than adding to it, so production repeats the API and MCP rules.
 [context.production]
+  [[context.production.redirects]]
+    from = "/api/oauth-register"
+    to = "/.netlify/functions/oauth-register"
+    status = 200
+
+    [context.production.redirects.rate_limit]
+      window_limit = 10
+      window_size = 60
+      aggregate_by = ["ip", "domain"]
+
+  [[context.production.redirects]]
+    from = "/api/*"
+    to = "/.netlify/functions/:splat"
+    status = 200
+
+  [[context.production.redirects]]
+    from = "/mcp"
+    to = "/.netlify/functions/mcp"
+    status = 200
+
+  [[context.production.redirects]]
+    from = "/.well-known/oauth-protected-resource"
+    to = "/.netlify/functions/oauth-resource"
+    status = 200
+
+  [[context.production.redirects]]
+    from = "/.well-known/oauth-protected-resource/*"
+    to = "/.netlify/functions/oauth-resource"
+    status = 200
+
+  [[context.production.redirects]]
+    from = "/.well-known/oauth-authorization-server"
+    to = "/.netlify/functions/oauth-metadata"
+    status = 200
+
   [[context.production.redirects]]
     from = "/*"
     to = "/index.html"

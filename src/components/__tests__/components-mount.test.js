@@ -21,6 +21,7 @@ vi.mock('../../stores/revenue', () => ({
   useRevenueStore: () => ({ includeWeightedSales: true, revenueData: [], balances: {} }),
 }))
 
+import AiToolsCard from '../AiToolsCard.vue'
 import AsOfDateSelector from '../AsOfDateSelector.vue'
 import ClientTransactionRow from '../ClientTransactionRow.vue'
 import JournalEntryBulkEditModal from '../JournalEntryBulkEditModal.vue'
@@ -48,6 +49,7 @@ const entry = {
 }
 
 const components = [
+  ['AiToolsCard', AiToolsCard, {}],
   ['AsOfDateSelector', AsOfDateSelector, { modelValue: '2026-09-01' }],
   [
     'ClientTransactionRow',

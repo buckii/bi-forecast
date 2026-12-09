@@ -50,6 +50,7 @@ vi.mock('../../stores/revenue', () => ({
 }))
 
 import AccountsReceivable from '../AccountsReceivable.vue'
+import AuthorizeView from '../AuthorizeView.vue'
 import Balances from '../Balances.vue'
 import ClientSummary from '../ClientSummary.vue'
 import Exceptions from '../Exceptions.vue'
@@ -77,6 +78,7 @@ const stubs = {
 
 const views = [
   ['AccountsReceivable', AccountsReceivable],
+  ['AuthorizeView', AuthorizeView],
   ['Balances', Balances],
   ['ClientSummary', ClientSummary],
   ['Exceptions', Exceptions],

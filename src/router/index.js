@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { safeReturnPath } from '../lib/return-path.js'
 
 const routes = [
   {
@@ -7,6 +8,12 @@ const routes = [
     name: 'Login',
     component: () => import('../views/Login.vue'),
     meta: { requiresAuth: false },
+  },
+  {
+    path: '/oauth/authorize',
+    name: 'Authorize',
+    component: () => import('../views/AuthorizeView.vue'),
+    meta: { requiresAuth: true },
   },
   {
     path: '/',
@@ -83,9 +90,9 @@ router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
-    next('/login')
+    next(to.fullPath === '/' ? '/login' : { path: '/login', query: { redirect: to.fullPath } })
   } else if (to.path === '/login' && authStore.isAuthenticated) {
-    next('/')
+    next(safeReturnPath(to.query.redirect))
   } else if (to.meta.requiresAdmin && authStore.user?.role !== 'admin') {
     next('/') // Redirect non-admins to dashboard
   } else {

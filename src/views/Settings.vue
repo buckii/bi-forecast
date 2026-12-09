@@ -429,6 +429,8 @@
         </div>
       </div>
 
+      <AiToolsCard />
+
       <!-- Data Management -->
       <div class="card">
         <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Data Management</h2>
@@ -516,6 +518,7 @@ import { useToast } from '../composables/useToast'
 import { useClientAliases } from '../composables/useClientAliases.js'
 import { useJournalAccountSettings } from '../composables/useJournalAccountSettings.js'
 import { useCompanySettings } from '../composables/useCompanySettings.js'
+import AiToolsCard from '../components/AiToolsCard.vue'
 import AppLayout from '../components/AppLayout.vue'
 import ToastContainer from '../components/ToastContainer.vue'
 

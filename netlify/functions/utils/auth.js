@@ -12,6 +12,9 @@ function jwtSecret() {
 
 const JOB_AUDIENCE = 'background-job'
 
+// Handles both the old (companies array) and new (companyId) user structures.
+const companyIdOf = (user) => user.companyId || (user.companies && user.companies[0])
+
 function generateToken(payload) {
   return jwt.sign(payload, jwtSecret(), { expiresIn: '7d' })
 }
@@ -192,8 +195,7 @@ async function getCurrentUser(event) {
     throw new Error('User not found')
   }
 
-  // Handle both old (companies array) and new (companyId) user structures
-  const companyId = user.companyId || (user.companies && user.companies[0])
+  const companyId = companyIdOf(user)
   if (!companyId) {
     throw new Error('User has no associated company')
   }
@@ -208,6 +210,8 @@ async function getCurrentUser(event) {
 }
 
 module.exports = {
+  jwtSecret,
+  companyIdOf,
   generateToken,
   verifyToken,
   signJobToken,

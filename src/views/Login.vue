@@ -81,11 +81,13 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useGoogleAuth } from '../composables/useGoogleAuth'
+import { safeReturnPath } from '../lib/return-path.js'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
 const googleAuth = useGoogleAuth()
 
@@ -119,8 +121,7 @@ async function handleDevLogin() {
   devLoginLoading.value = true
   try {
     const response = await authStore.devLogin()
-    // Redirect to dashboard
-    router.push('/')
+    router.push(safeReturnPath(route.query.redirect))
   } catch (err) {
     console.error('Dev login error:', err)
     googleAuth.error.value =
@@ -136,8 +137,7 @@ async function handleAuthSuccess(authData) {
     // Update auth store
     await authStore.login(authData.token)
 
-    // Redirect to dashboard
-    router.push('/')
+    router.push(safeReturnPath(route.query.redirect))
   } catch (err) {
     googleAuth.error.value = 'Login succeeded but failed to initialize app. Please try again.'
   }

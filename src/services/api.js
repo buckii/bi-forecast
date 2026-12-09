@@ -40,10 +40,13 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('token')
-      window.location.href = '/login'
+      const here = window.location.pathname + window.location.search
+      window.location.href = here.startsWith('/login') ? '/login' : `/login?redirect=${encodeURIComponent(here)}`
     }
     return Promise.reject(error)
   },
 )
+
+export const apiErrorMessage = (error) => error.response?.data?.error || error.message
 
 export default api

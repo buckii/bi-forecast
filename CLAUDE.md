@@ -130,6 +130,7 @@ Collections:
 - `transaction_details_cache` - 6-month prefetch cache (30-day TTL)
 - `client_aliases` - Name mappings for revenue attribution
 - `customer_names_cache` - QuickBooks customer names for journal entry matching, one per company, reused for an hour
+- `oauth_clients`, `oauth_codes`, `mcp_grants` - AI tools connected over MCP (see `docs/mcp.md`). Indexes: `npm run indexes`
 
 ## Critical Patterns & Conventions
 
@@ -338,6 +339,7 @@ product, other, discounts): a default from its name, overridden per account id i
 - `*-background.js` - Netlify background functions (202 at once, 15-minute limit). Reachable by URL, so each
   authenticates with `authenticateJob`. `prefetch-transaction-details-background` warms the drill-down cache.
 - `share-*.js` - Slack sharing endpoints
+- `mcp.js`, `oauth-*.js`, `mcp-grants.js` - the MCP server and its OAuth sign-in. Read `docs/mcp.md` before changing them
 - `utils/` - Shared utilities (handler wrapper, auth, dates, format, database, responses)
 - `services/` - Business logic (keep functions thin, logic in services)
 
@@ -373,6 +375,7 @@ Required for local development (see `.env.example`):
 - `GOOGLE_CLIENT_ID` - Google SSO
 - `QBO_CLIENT_ID` / `QBO_CLIENT_SECRET` - QuickBooks OAuth
 - `BYPASS_AUTH_LOCALHOST` - Set to "true" for local dev
+- `URL` - the site's public address (Netlify sets it); OAuth and MCP addresses are built from it
 
 ## Common Gotchas
 
