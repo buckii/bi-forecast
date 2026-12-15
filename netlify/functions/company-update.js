@@ -3,6 +3,8 @@ const { getCollection } = require('./utils/database.js')
 const { REVENUE_CATEGORIES } = require('./services/yearly-revenue.js')
 
 const MAX_HEADCOUNT = 10000
+// Revenue by Year also loads the year before the first, and 2000 is the earliest it takes.
+const EARLIEST_FIRST_YEAR = 2001
 const YEAR_KEY = /^\d{4}$/
 
 const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -27,6 +29,12 @@ const SETTING_VALIDATORS = {
   pricePerPoint: (value) => {
     if (typeof value !== 'number' || value <= 0) {
       throw new HttpError('Price per point must be a positive number', 400)
+    }
+  },
+  firstYear: (value) => {
+    const thisYear = new Date().getFullYear()
+    if (value !== null && (!Number.isInteger(value) || value < EARLIEST_FIRST_YEAR || value > thisYear)) {
+      throw new HttpError(`First year must be a year from ${EARLIEST_FIRST_YEAR} to ${thisYear}, or blank`, 400)
     }
   },
   headcountByYear: (value) => {

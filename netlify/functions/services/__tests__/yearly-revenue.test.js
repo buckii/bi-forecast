@@ -158,9 +158,15 @@ describe('defaultCategory', () => {
 })
 
 describe('validateYear', () => {
-  it('accepts a four-digit year from 2000 through this year', () => {
+  it('accepts a four-digit year from 2000 through the last year allowed', () => {
     expect(validateYear('2000', 2026)).toBeNull()
     expect(validateYear('2026', 2026)).toBeNull()
+  })
+
+  it('reaches three years ahead by default', () => {
+    const thisYear = new Date().getUTCFullYear()
+    expect(validateYear(String(thisYear + 3))).toBeNull()
+    expect(validateYear(String(thisYear + 4))).toMatch(/between/)
   })
 
   it('rejects other shapes and years out of range', () => {

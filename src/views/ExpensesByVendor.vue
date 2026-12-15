@@ -25,7 +25,13 @@
         </div>
       </div>
 
-      <MonthRangePicker v-model:start="startMonth" v-model:end="endMonth" class="print:hidden" :disabled="loading" />
+      <MonthRangePicker
+        v-model:start="startMonth"
+        v-model:end="endMonth"
+        class="print:hidden"
+        :max-months="MAX_EXPENSE_MONTHS"
+        :disabled="loading"
+      />
 
       <p v-if="sheetUrl" role="status" class="text-sm text-gray-700 dark:text-gray-300 print:hidden">
         Your Google Sheet is ready.
@@ -50,8 +56,8 @@
           :rows="rows"
           label-field="vendor"
           label-header="Vendor"
-          :month-keys="monthKeys"
-          :pending-months="pendingMonths"
+          :column-keys="monthKeys"
+          :pending-columns="pendingMonths"
           :loading="loading"
           :sort-by="sortBy"
           :sort-direction="sortDirection"
@@ -77,7 +83,7 @@ import { requestJson } from '../lib/api-fetch.js'
 import { formatDateTime, formatMonth, formatWholeDollars } from '../lib/format.js'
 import { preloadGoogleSheets } from '../lib/google-sheets.js'
 import { isMonthKey, monthlyTotals, sortMonthlyRows } from '../lib/monthly-rows.js'
-import { monthsBetween, twoQuarterPeriod } from '../lib/month-keys.js'
+import { MAX_EXPENSE_MONTHS, monthsBetween, twoQuarterPeriod } from '../lib/month-keys.js'
 import { useMonthlySummaryExport } from '../composables/useMonthlySummaryExport.js'
 import { useTableSort } from '../composables/useTableSort.js'
 import { useAuthStore } from '../stores/auth'
@@ -140,8 +146,8 @@ const { exportOptions, creatingSheet, sheetUrl } = useMonthlySummaryExport({
   labelField: 'vendor',
   labelHeader: 'Vendor',
   rows,
-  monthKeys,
-  monthTotals: computed(() => totals.value.monthTotals),
+  columnKeys: monthKeys,
+  columnTotals: computed(() => totals.value.columnTotals),
   grandTotal: computed(() => totals.value.grandTotal),
   units: ref('dollars'),
   pricePerPoint: ref(null),

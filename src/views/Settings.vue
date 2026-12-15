@@ -21,6 +21,13 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Domain</label>
             <p class="mt-1 text-sm text-gray-900 dark:text-gray-100">{{ company?.domain || 'N/A' }}</p>
           </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">First Year</label>
+            <p class="mt-1 text-sm text-gray-900 dark:text-gray-100">{{ company?.settings?.firstYear || 'Not set' }}</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+              Where Revenue by Year and All Years on Revenue by Client start
+            </p>
+          </div>
         </div>
 
         <div v-else class="space-y-4">
@@ -32,6 +39,23 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Domain</label>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ company?.domain || 'N/A' }}</p>
             <p class="text-xs text-gray-400">Domain cannot be changed as it's linked to your Google account</p>
+          </div>
+          <div>
+            <label for="first-year" class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+              >First Year</label
+            >
+            <input
+              id="first-year"
+              type="number"
+              v-model.number="editableFirstYear"
+              class="input mt-1"
+              placeholder="2009"
+              min="2001"
+              step="1"
+            />
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Where Revenue by Year and All Years on Revenue by Client start
+            </p>
           </div>
           <div class="flex justify-end space-x-3">
             <button @click="editingCompany = false" class="btn-secondary">Cancel</button>
@@ -554,6 +578,7 @@ const {
 const {
   editingCompany,
   editableCompanyName,
+  editableFirstYear,
   editingFinancials,
   targetNetMargin,
   monthlyExpensesOverride,
@@ -616,6 +641,7 @@ watch(
   (isEditing) => {
     if (isEditing) {
       editableCompanyName.value = company.value?.name || ''
+      editableFirstYear.value = company.value?.settings?.firstYear ?? null
     }
   },
 )

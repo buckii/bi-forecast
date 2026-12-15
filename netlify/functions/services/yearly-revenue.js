@@ -13,12 +13,13 @@ const DEFAULT_CATEGORY_RULES = [
 const ZERO_TOLERANCE = 0.5
 const YEAR = /^\d{4}$/
 const FIRST_YEAR = 2000
+const YEARS_FORWARD = 3
 
 /** @returns {string|null} what is wrong with the year, or null when it can be fetched */
-function validateYear(year, currentYear = new Date().getUTCFullYear()) {
+function validateYear(year, lastYear = new Date().getUTCFullYear() + YEARS_FORWARD) {
   if (!YEAR.test(year || '')) return 'year must be YYYY'
-  if (Number(year) < FIRST_YEAR || Number(year) > currentYear) {
-    return `year must be between ${FIRST_YEAR} and ${currentYear}`
+  if (Number(year) < FIRST_YEAR || Number(year) > lastYear) {
+    return `year must be between ${FIRST_YEAR} and ${lastYear}`
   }
   return null
 }

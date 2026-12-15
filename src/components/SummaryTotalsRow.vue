@@ -2,19 +2,19 @@
   <tr class="font-bold text-gray-900 dark:text-gray-100">
     <th scope="row" :class="[STICKY_CLIENT, cellClass]">TOTAL</th>
     <td
-      v-for="monthKey in monthKeys"
-      :key="monthKey"
+      v-for="columnKey in columnKeys"
+      :key="columnKey"
       :class="[cellClass, 'px-3 text-right tabular-nums whitespace-nowrap']"
     >
-      <SkeletonBar v-if="pendingMonths.includes(monthKey)" class="w-16" />
-      <template v-else>{{ formatCell(monthTotals[monthKey]) }}</template>
+      <SkeletonBar v-if="pendingColumns.includes(columnKey)" class="w-16" />
+      <template v-else>{{ formatCell(columnTotals[columnKey]) }}</template>
     </td>
     <td :class="[STICKY_TOTAL, cellClass]">
-      <SkeletonBar v-if="pendingMonths.length" class="w-20" />
+      <SkeletonBar v-if="pendingColumns.length" class="w-20" />
       <template v-else>{{ formatValue(grandTotal) }}</template>
     </td>
     <td :class="[cellClass, 'px-3 text-right tabular-nums whitespace-nowrap']">
-      <SkeletonBar v-if="pendingMonths.length" class="w-10" />
+      <SkeletonBar v-if="pendingColumns.length" class="w-10" />
       <template v-else>{{ grandTotal ? '100%' : '' }}</template>
     </td>
   </tr>
@@ -35,9 +35,9 @@ import SkeletonBar from './SkeletonBar.vue'
 const props = defineProps({
   // Which side of the client rows this copy sits on, so its rule faces them.
   edge: { type: String, required: true, validator: (value) => ['top', 'bottom'].includes(value) },
-  monthKeys: { type: Array, required: true },
-  monthTotals: { type: Object, required: true },
-  pendingMonths: { type: Array, default: () => [] },
+  columnKeys: { type: Array, required: true },
+  columnTotals: { type: Object, required: true },
+  pendingColumns: { type: Array, default: () => [] },
   grandTotal: { type: Number, required: true },
   formatCell: { type: Function, required: true },
   formatValue: { type: Function, required: true },

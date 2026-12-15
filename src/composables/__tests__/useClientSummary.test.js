@@ -11,8 +11,8 @@ const requestedMonths = () => [
 
 const okResponse = (transactions = {}) => ({ ok: true, json: async () => ({ data: { transactions, fetchedAt: {} } }) })
 
-async function load(summary, monthKeys, forceRefresh) {
-  const pending = summary.load(monthKeys, forceRefresh)
+async function load(summary, monthKeys, options) {
+  const pending = summary.load(monthKeys, options)
   await vi.runAllTimersAsync()
   await pending
 }
@@ -39,7 +39,7 @@ describe('useClientSummary', () => {
     await load(summary, monthsBetween('2026-07', '2026-09'))
     global.fetch.mockClear()
 
-    await load(summary, monthsBetween('2026-07', '2026-09'), true)
+    await load(summary, monthsBetween('2026-07', '2026-09'), { refresh: true })
 
     expect(requestedMonths()).toHaveLength(3)
     expect(global.fetch.mock.calls.every(([url]) => url.includes('_refresh='))).toBe(true)
@@ -54,13 +54,35 @@ describe('useClientSummary', () => {
     )
     const summary = useClientSummary()
     await load(summary, monthsBetween('2026-07', '2026-09'))
-    expect(summary.failedMonths.value).toEqual(['2026-08'])
+    expect(summary.failedKeys.value).toEqual(['2026-08'])
 
     global.fetch = vi.fn(async () => okResponse())
     await load(summary, monthsBetween('2026-07', '2026-09'))
 
     expect(requestedMonths()).toEqual(['2026-08'])
-    expect(summary.failedMonths.value).toEqual([])
+    expect(summary.failedKeys.value).toEqual([])
+  })
+
+  it('asks for each year once when grouped by year, and has its months ready by month after', async () => {
+    global.fetch = vi.fn(async (url) => {
+      const year = new URL(url, 'http://x').searchParams.get('year')
+      const months = monthsBetween(`${year}-01`, `${year}-12`).map((month) => ({
+        month,
+        transactions: { invoiced: [{ id: month }] },
+        fetchedAt: {},
+      }))
+      return { ok: true, json: async () => ({ data: { months } }) }
+    })
+    const summary = useClientSummary()
+    await load(summary, monthsBetween('2025-01', '2026-12'), { groupBy: 'year' })
+
+    expect(global.fetch).toHaveBeenCalledTimes(2)
+    expect(summary.pendingMonths.value).toEqual([])
+
+    await load(summary, monthsBetween('2025-01', '2026-12'))
+
+    expect(global.fetch).toHaveBeenCalledTimes(2)
+    expect(summary.transactionsByMonth.value['2025-03']).toEqual([{ id: '2025-03' }])
   })
 
   it('flattens every component of a month into one list', async () => {
@@ -103,7 +125,7 @@ describe('useClientSummary', () => {
       await next
 
       expect(Object.keys(summary.transactionsByMonth.value).sort()).toEqual(['2026-08', '2026-10'])
-      expect(summary.failedMonths.value).toEqual([])
+      expect(summary.failedKeys.value).toEqual([])
       expect(summary.loading.value).toBe(false)
     })
   })

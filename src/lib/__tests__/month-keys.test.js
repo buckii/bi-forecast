@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { monthSpan, monthsBetween, shiftMonth, twoQuarterPeriod } from '../month-keys.js'
+import {
+  isSelectableMonth,
+  lastDateOfMonth,
+  monthSpan,
+  monthsBetween,
+  shiftMonth,
+  twoQuarterPeriod,
+  yearRanges,
+} from '../month-keys.js'
 
 describe('shiftMonth', () => {
   it('crosses a year boundary in both directions', () => {
@@ -52,5 +60,43 @@ describe('twoQuarterPeriod', () => {
   it('keeps at least a month and a half on each side of today', () => {
     expect(period(2026, 9, 29)).toEqual({ start: '2026-07', end: '2026-12' })
     expect(period(2026, 4, 1)).toEqual({ start: '2026-01', end: '2026-06' })
+  })
+})
+
+describe('yearRanges', () => {
+  const today = new Date(2026, 11, 15)
+
+  it('covers whole years around this one, and All Years from the first year through this one', () => {
+    expect(yearRanges(2009, today)).toEqual([
+      { label: 'N + 2 · 2026–2028', start: '2026-01', end: '2028-12' },
+      { label: 'N - 2 · 2024–2026', start: '2024-01', end: '2026-12' },
+      { label: 'N - 4 · 2022–2026', start: '2022-01', end: '2026-12' },
+      { label: 'All Years · 2009–2026', start: '2009-01', end: '2026-12' },
+    ])
+  })
+
+  it('leaves out All Years until the company has a first year', () => {
+    expect(yearRanges(undefined, today)).toHaveLength(3)
+  })
+})
+
+describe('isSelectableMonth', () => {
+  const thisYear = new Date().getFullYear()
+
+  it('reaches two years ahead and no further', () => {
+    expect(isSelectableMonth(`${thisYear + 2}-12`)).toBe(true)
+    expect(isSelectableMonth(`${thisYear + 3}-01`)).toBe(false)
+  })
+
+  it('rejects a half-typed year and a missing value', () => {
+    expect(isSelectableMonth('0020-01')).toBe(false)
+    expect(isSelectableMonth(undefined)).toBe(false)
+  })
+})
+
+describe('lastDateOfMonth', () => {
+  it('knows leap years', () => {
+    expect(lastDateOfMonth('2028-02')).toBe('2028-02-29')
+    expect(lastDateOfMonth('2026-12')).toBe('2026-12-31')
   })
 })

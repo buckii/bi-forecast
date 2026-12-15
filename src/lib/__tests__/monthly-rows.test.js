@@ -30,7 +30,7 @@ describe('monthlyTotals', () => {
       { vendor: 'Software', months: { '2026-01': 50, '2026-02': 25 }, total: 75 },
     ]
     expect(monthlyTotals(rows, ['2026-01', '2026-02', '2026-03'])).toEqual({
-      monthTotals: { '2026-01': 150, '2026-02': 25, '2026-03': 0 },
+      columnTotals: { '2026-01': 150, '2026-02': 25, '2026-03': 0 },
       grandTotal: 175,
     })
   })

@@ -11,6 +11,7 @@ export function useCompanySettings(onError) {
 
   const editingCompany = ref(false)
   const editableCompanyName = ref('')
+  const editableFirstYear = ref(null)
 
   const editingFinancials = ref(false)
   const targetNetMargin = ref(DEFAULT_TARGET_NET_MARGIN)
@@ -33,7 +34,10 @@ export function useCompanySettings(onError) {
 
   async function saveCompanyInfo() {
     try {
-      await request('company-update', { method: 'POST', body: { name: editableCompanyName.value } })
+      await request('company-update', {
+        method: 'POST',
+        body: { name: editableCompanyName.value, firstYear: editableFirstYear.value || null },
+      })
       await authStore.fetchCurrentUser()
       editingCompany.value = false
     } catch (error) {
@@ -102,6 +106,7 @@ export function useCompanySettings(onError) {
   return {
     editingCompany,
     editableCompanyName,
+    editableFirstYear,
     editingFinancials,
     targetNetMargin,
     monthlyExpensesOverride,

@@ -1,7 +1,7 @@
 import { format } from 'date-fns'
 import { ref } from 'vue'
 import { downloadCsv, toCsv } from '../lib/csv.js'
-import { formatMonth } from '../lib/format.js'
+import { formatPeriod } from '../lib/format.js'
 import { createSpreadsheet } from '../lib/google-sheets.js'
 import { useToast } from './useToast.js'
 
@@ -17,8 +17,8 @@ export function monthlySummaryTable({
   rows,
   labelField,
   labelHeader,
-  monthKeys,
-  monthTotals,
+  columnKeys,
+  columnTotals,
   grandTotal,
   isPoints,
   pricePerPoint,
@@ -28,15 +28,15 @@ export function monthlySummaryTable({
     return isPoints ? roundTo(amount / pricePerPoint, 1) : roundTo(amount, 2)
   }
   const share = (amount) => (grandTotal ? roundTo((amount / grandTotal) * 100, 1) : '')
-  const monthValues = (months) => monthKeys.map((key) => toUnits(months[key]))
+  const columnValues = (months) => columnKeys.map((key) => toUnits(months[key]))
 
-  const headers = [labelHeader, ...monthKeys.map(formatMonth), isPoints ? 'Total (points)' : 'Total', '% of Total']
+  const headers = [labelHeader, ...columnKeys.map(formatPeriod), isPoints ? 'Total (points)' : 'Total', '% of Total']
   const tableRows = [
-    ...rows.map((row) => [row[labelField], ...monthValues(row.months), toUnits(row.total), share(row.total)]),
-    ['TOTAL', ...monthValues(monthTotals), toUnits(grandTotal), share(grandTotal)],
+    ...rows.map((row) => [row[labelField], ...columnValues(row.months), toUnits(row.total), share(row.total)]),
+    ['TOTAL', ...columnValues(columnTotals), toUnits(grandTotal), share(grandTotal)],
   ]
   const valuePattern = isPoints ? '#,##0.0' : '#,##0.00'
-  const columnPatterns = [null, ...monthKeys.map(() => valuePattern), valuePattern, '0.0"%"']
+  const columnPatterns = [null, ...columnKeys.map(() => valuePattern), valuePattern, '0.0"%"']
 
   return { headers, tableRows, columnPatterns }
 }
@@ -50,8 +50,8 @@ export function useMonthlySummaryExport({
   labelField,
   labelHeader,
   rows,
-  monthKeys,
-  monthTotals,
+  columnKeys,
+  columnTotals,
   grandTotal,
   units,
   pricePerPoint,
@@ -69,8 +69,8 @@ export function useMonthlySummaryExport({
       rows: rows.value,
       labelField,
       labelHeader,
-      monthKeys: monthKeys.value,
-      monthTotals: monthTotals.value,
+      columnKeys: columnKeys.value,
+      columnTotals: columnTotals.value,
       grandTotal: grandTotal.value,
       isPoints: units.value === 'points',
       pricePerPoint: pricePerPoint.value,

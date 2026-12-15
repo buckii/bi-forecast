@@ -72,6 +72,21 @@ describe('monthlyClientRows', () => {
     expect(rows).toEqual([])
   })
 
+  it('adds a client’s months into years, dropping one whose every year nets to zero', () => {
+    const rows = monthlyClientRows(
+      {
+        '2025-12': [invoice('Acme', 100)],
+        '2026-01': [invoice('Acme', 200), journalEntry('Beta', -500)],
+        '2026-02': [invoice('Acme', 300), journalEntry('Beta', 500)],
+      },
+      ['2025-12', '2026-01', '2026-02'],
+      ALL_TYPES,
+      'year',
+    )
+
+    expect(rows).toEqual([{ client: 'Acme', months: { 2025: 100, 2026: 500 }, total: 600 }])
+  })
+
   it('ignores months outside the requested keys and months not loaded yet', () => {
     const rows = monthlyClientRows({ '2025-12': [invoice('Acme', 500)] }, months, ALL_TYPES)
     expect(rows).toEqual([])

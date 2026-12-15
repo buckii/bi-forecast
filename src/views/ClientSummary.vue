@@ -7,7 +7,7 @@
             Revenue by Client<span class="hidden print:inline"> · {{ periodLabel }}</span>
           </h1>
           <p class="text-sm text-gray-500 dark:text-gray-400 print:hidden">
-            Monthly totals grouped like the Clients tab, so journal entries sit with the client's invoices.
+            Totals by month or year, grouped like the Clients tab, so journal entries sit with the client's invoices.
           </p>
           <p class="hidden print:block text-sm">
             {{ units === 'points' ? 'Points' : 'Dollars' }} · Includes {{ includedTypeLabels }}
@@ -15,13 +15,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 print:hidden">
-          <button v-if="period" class="btn-secondary" :disabled="loading" @click="load(monthKeys, true)">
+          <button v-if="period" class="btn-secondary" :disabled="loading" @click="loadPeriod({ refresh: true })">
             Refresh
           </button>
 
           <ExportMenu
             :options="exportOptions"
-            :disabled="!rows.length || loading || failedMonths.length > 0"
+            :disabled="!rows.length || loading || failedKeys.length > 0"
             :busy="creatingSheet"
             busy-label="Creating sheet…"
           />
@@ -29,7 +29,18 @@
       </div>
 
       <div class="flex flex-wrap items-end gap-2 print:hidden">
-        <MonthRangePicker v-model:start="startMonth" v-model:end="endMonth" />
+        <MonthRangePicker
+          v-model:start="startMonth"
+          v-model:end="endMonth"
+          :year-ranges="yearRanges(firstYear)"
+          @choose-years="groupBy = 'year'"
+        >
+          <template v-if="!firstYear" #year-ranges-note>
+            <RouterLink to="/settings" class="text-xs text-primary-600 dark:text-primary-400 underline">
+              Set the first year in Settings to add All Years
+            </RouterLink>
+          </template>
+        </MonthRangePicker>
         <button class="btn-primary" :disabled="isPeriodShown" @click="showPeriod">Load</button>
       </div>
 
@@ -48,30 +59,15 @@
             @toggle="toggleType"
             @toggle-all="toggleAll"
           />
-          <div
-            class="inline-flex rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden text-xs font-semibold"
-          >
-            <button
-              v-for="option in UNIT_OPTIONS"
-              :key="option.value"
-              type="button"
-              :aria-pressed="units === option.value"
-              class="px-3 py-1.5"
-              :class="
-                units === option.value
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-primary-600'
-              "
-              @click="units = option.value"
-            >
-              {{ option.label }}
-            </button>
+          <div class="flex flex-wrap items-center gap-3">
+            <SegmentedToggle v-model="groupBy" label="Group by" :options="GROUP_OPTIONS" />
+            <SegmentedToggle v-model="units" label="Show" :options="UNIT_OPTIONS" />
           </div>
         </div>
 
         <div v-if="loading" role="status" class="space-y-1.5 print:hidden">
           <div class="flex flex-wrap justify-between gap-x-4 text-sm text-gray-600 dark:text-gray-300">
-            <span>{{ activeMonthsLabel }}</span>
+            <span>{{ activeLabel }}</span>
             <span class="tabular-nums">
               {{ loadedCount }} of {{ fetchingCount }} {{ fetchingCount === 1 ? 'month' : 'months' }} loaded
             </span>
@@ -97,13 +93,35 @@
             all.)</template
           >
         </p>
-        <p v-if="failedMonths.length" role="alert" class="text-sm text-red-600 dark:text-red-400">
-          Could not load {{ failedMonths.map(formatMonth).join(', ') }}. Those columns are blank and export is off until
-          they load. Refresh to retry.
+        <p v-if="failedKeys.length" role="alert" class="text-sm text-red-600 dark:text-red-400">
+          Could not load {{ failedKeys.map(formatPeriod).join(', ') }}. Those columns are incomplete, and export is off
+          until everything loads.
+          <button type="button" class="underline font-medium" @click="loadPeriod()">Retry</button>
+        </p>
+        <p v-if="partialYears.length" class="text-xs text-gray-500 dark:text-gray-400">
+          {{ partialYears.join(' and ') }} {{ partialYears.length > 1 ? 'are partial years' : 'is a partial year' }}:
+          the range is {{ periodLabel }}.
         </p>
 
+        <p v-if="invoiceDatesFailed" role="alert" class="text-sm text-red-600 dark:text-red-400">
+          First and last invoice dates did not load, so nothing is highlighted. Refresh to retry.
+        </p>
+        <div
+          v-else-if="period && invoiceDates"
+          class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300"
+        >
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-6 h-4" :class="MARK_STYLES.first.cell" aria-hidden="true" />
+            First revenue
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-6 h-4" :class="MARK_STYLES.last.cell" aria-hidden="true" />
+            Last revenue, with nothing planned and no open deals
+          </span>
+        </div>
+
         <p v-if="!period" class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-          Choose the months to show, then press Load.
+          Choose the dates to show, then press Load.
         </p>
 
         <MonthlySummaryTable
@@ -112,14 +130,15 @@
           :rows="rows"
           label-field="client"
           label-header="Client"
-          :month-keys="monthKeys"
-          :pending-months="pendingMonths"
+          :column-keys="columnKeys"
+          :pending-columns="columnKeysFor(pendingMonths, groupBy)"
           :loading="loading"
           :sort-by="sortBy"
           :sort-direction="sortDirection"
           :format-cell="formatCell"
           :format-value="formatValue"
           :empty-message="`No revenue for ${periodLabel} with the selected types.`"
+          :cell-mark="cellMark"
           selectable
           @sort="toggleSort"
           @select="selectedClient = $event"
@@ -132,6 +151,7 @@
       :client="selectedClient"
       :period-label="periodLabel"
       :month-keys="monthKeys"
+      :group-by="groupBy"
       :transactions-by-month="transactionsByMonth"
       :pending-months="pendingMonths"
       :initial-types="enabledTypes"
@@ -145,19 +165,22 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppLayout from '../components/AppLayout.vue'
 import ClientDrilldownModal from '../components/ClientDrilldownModal.vue'
 import ExportMenu from '../components/ExportMenu.vue'
-import MonthlySummaryTable from '../components/MonthlySummaryTable.vue'
+import MonthlySummaryTable, { MARK_STYLES } from '../components/MonthlySummaryTable.vue'
 import MonthRangePicker from '../components/MonthRangePicker.vue'
+import SegmentedToggle from '../components/SegmentedToggle.vue'
 import ToastContainer from '../components/ToastContainer.vue'
 import TypeFilterPills from '../components/TypeFilterPills.vue'
-import { monthlyClientRows } from '../lib/client-totals.js'
-import { formatDateTime, formatMonth, formatPoints, formatWholeDollars } from '../lib/format.js'
+import { requestJson } from '../lib/api-fetch.js'
+import { tenureColumns } from '../lib/client-tenure.js'
+import { hasAmount, monthlyClientRows } from '../lib/client-totals.js'
+import { formatDateTime, formatMonth, formatPeriod, formatPoints, formatWholeDollars } from '../lib/format.js'
 import { preloadGoogleSheets } from '../lib/google-sheets.js'
-import { isMonthKey, monthlyTotals, sortMonthlyRows } from '../lib/monthly-rows.js'
-import { MAX_PERIOD_MONTHS, monthSpan, monthsBetween, twoQuarterPeriod } from '../lib/month-keys.js'
+import { isColumnKey, monthlyTotals, sortMonthlyRows } from '../lib/monthly-rows.js'
+import { columnKeysFor, isSelectableMonth, monthsBetween, twoQuarterPeriod, yearRanges } from '../lib/month-keys.js'
 import { TRANSACTION_TYPES } from '../lib/transaction-types.js'
 import { useClientSummary } from '../composables/useClientSummary.js'
 import { useMonthlySummaryExport } from '../composables/useMonthlySummaryExport.js'
@@ -171,6 +194,11 @@ const UNIT_OPTIONS = [
   { value: 'points', label: 'Points' },
 ]
 
+const GROUP_OPTIONS = [
+  { value: 'month', label: 'Month' },
+  { value: 'year', label: 'Year' },
+]
+
 const authStore = useAuthStore()
 const revenueStore = useRevenueStore()
 const route = useRoute()
@@ -179,10 +207,7 @@ const router = useRouter()
 // A range in the link was chosen already, so it loads straight away.
 const { start: linkedStart, end: linkedEnd } = route.query
 const linkedPeriod =
-  isMonthKey(linkedStart) &&
-  isMonthKey(linkedEnd) &&
-  linkedStart <= linkedEnd &&
-  monthSpan(linkedStart, linkedEnd) <= MAX_PERIOD_MONTHS
+  isSelectableMonth(linkedStart) && isSelectableMonth(linkedEnd) && linkedStart <= linkedEnd
     ? { start: linkedStart, end: linkedEnd }
     : null
 
@@ -195,11 +220,27 @@ const monthKeys = computed(() => (period.value ? monthsBetween(period.value.star
 const periodLabel = computed(() =>
   period.value ? `${formatMonth(period.value.start)} – ${formatMonth(period.value.end)}` : '',
 )
+const firstYear = computed(() => authStore.company?.settings?.firstYear)
+
+const groupBy = ref(route.query.group === 'year' ? 'year' : 'month')
+const columnKeys = computed(() => columnKeysFor(monthKeys.value, groupBy.value))
+// Years the range only partly covers, so a low total is not read as a bad year.
+const partialYears = computed(() => {
+  if (groupBy.value !== 'year' || !period.value) return []
+  const { start, end } = period.value
+  const partial = [!start.endsWith('-01') && start.slice(0, 4), !end.endsWith('-12') && end.slice(0, 4)]
+  return [...new Set(partial.filter(Boolean))]
+})
+
 const isPeriodShown = computed(() => period.value?.start === startMonth.value && period.value?.end === endMonth.value)
 
 function showPeriod() {
   period.value = { start: startMonth.value, end: endMonth.value }
-  router.replace({ query: { ...route.query, ...period.value } })
+  saveToUrl()
+}
+
+function saveToUrl() {
+  router.replace({ query: { ...route.query, ...period.value, group: groupBy.value } })
 }
 
 const table = ref(null)
@@ -209,20 +250,53 @@ const pricePerPoint = computed(() => authStore.company?.settings?.pricePerPoint 
 
 const selectedClient = ref('')
 
-const {
-  transactionsByMonth,
-  fetchedAtByMonth,
-  pendingMonths,
-  activeMonths,
-  fetchingCount,
-  failedMonths,
-  loading,
-  load,
-} = useClientSummary()
+const { transactionsByMonth, fetchedAtByMonth, pendingMonths, activeKeys, fetchingCount, failedKeys, loading, load } =
+  useClientSummary()
+
+// client -> { first, last } invoice dates over all time, so a short range still marks them correctly.
+const invoiceDates = ref(null)
+const invoiceDatesFailed = ref(false)
+
+async function loadInvoiceDates() {
+  invoiceDatesFailed.value = false
+  try {
+    const data = await requestJson('client-invoice-dates', { token: authStore.token })
+    invoiceDates.value = data.clients
+  } catch (err) {
+    console.error('Error loading client invoice dates:', err)
+    invoiceDatesFailed.value = true
+  }
+}
+
+// client -> its first and last columns. Counts every type, so hiding one never makes a client look gone.
+const tenureByClient = computed(() => {
+  if (!invoiceDates.value || loading.value || failedKeys.value.length) return new Map()
+  const everyType = Object.fromEntries(TRANSACTION_TYPES.map((type) => [type.value, true]))
+  return new Map(
+    monthlyClientRows(transactionsByMonth.value, monthKeys.value, everyType, groupBy.value).map((row) => [
+      row.client,
+      tenureColumns(row, invoiceDates.value[row.client], groupBy.value),
+    ]),
+  )
+})
+
+function cellMark(row, columnKey) {
+  const { first, last } = tenureByClient.value.get(row.client) || {}
+  if (first === columnKey && last === columnKey) return 'both'
+  if (first === columnKey) return 'first'
+  return last === columnKey ? 'last' : null
+}
+
+async function loadPeriod({ refresh = false } = {}) {
+  await load(monthKeys.value, { groupBy: groupBy.value, refresh })
+  // After the months, so it reads them from the cache they just filled.
+  if (period.value && !loading.value && (refresh || !invoiceDates.value)) loadInvoiceDates()
+}
+
 const loadedCount = computed(() => fetchingCount.value - pendingMonths.value.length)
-const activeMonthsLabel = computed(() =>
-  activeMonths.value.length
-    ? `Fetching ${activeMonths.value.map(formatMonth).join(' and ')} from QuickBooks and Pipedrive`
+const activeLabel = computed(() =>
+  activeKeys.value.length
+    ? `Fetching ${activeKeys.value.map(formatPeriod).join(' and ')} from QuickBooks and Pipedrive`
     : 'Starting…',
 )
 const { enabledTypes, sortBy, sortDirection, allEnabled, toggleAll, toggleType, toggleSort } = useTypeFilter(
@@ -231,14 +305,14 @@ const { enabledTypes, sortBy, sortDirection, allEnabled, toggleAll, toggleType, 
 
 const rows = computed(() =>
   sortMonthlyRows(
-    monthlyClientRows(transactionsByMonth.value, monthKeys.value, enabledTypes.value),
+    monthlyClientRows(transactionsByMonth.value, monthKeys.value, enabledTypes.value, groupBy.value),
     sortBy.value,
     sortDirection.value,
     'client',
   ),
 )
 
-const totals = computed(() => monthlyTotals(rows.value, monthKeys.value))
+const totals = computed(() => monthlyTotals(rows.value, columnKeys.value))
 
 // Months pulled within a minute of each other count as one refresh.
 const SAME_REFRESH_MS = 60 * 1000
@@ -268,7 +342,7 @@ function formatValue(amount) {
 
 /** Blank under half a dollar, so a month with nothing in it reads as empty. */
 function formatCell(amount) {
-  return Math.abs(amount || 0) < 0.5 ? '' : formatValue(amount)
+  return hasAmount(amount) ? formatValue(amount) : ''
 }
 
 const { exportOptions, creatingSheet, sheetUrl } = useMonthlySummaryExport({
@@ -276,8 +350,8 @@ const { exportOptions, creatingSheet, sheetUrl } = useMonthlySummaryExport({
   labelField: 'client',
   labelHeader: 'Client',
   rows,
-  monthKeys,
-  monthTotals: computed(() => totals.value.monthTotals),
+  columnKeys,
+  columnTotals: computed(() => totals.value.columnTotals),
   grandTotal: computed(() => totals.value.grandTotal),
   units,
   pricePerPoint,
@@ -286,18 +360,19 @@ const { exportOptions, creatingSheet, sheetUrl } = useMonthlySummaryExport({
 })
 
 // Status lines above the table move it, so its height follows them.
-watch([loading, () => failedMonths.value.length, sheetUrl], () => table.value?.measure())
-
 watch(
-  monthKeys,
-  (keys) => {
-    if (isMonthKey(sortBy.value) && !keys.includes(sortBy.value)) {
-      sortBy.value = 'amount'
-      sortDirection.value = 'desc'
-    }
-    load(keys)
-  },
-  { immediate: true },
+  [loading, () => failedKeys.value.length, sheetUrl, partialYears, invoiceDates, invoiceDatesFailed],
+  () => table.value?.measure(),
+  { flush: 'post' },
 )
+
+watch(groupBy, saveToUrl)
+watch(columnKeys, (keys) => {
+  if (isColumnKey(sortBy.value) && !keys.includes(sortBy.value)) {
+    sortBy.value = 'amount'
+    sortDirection.value = 'desc'
+  }
+})
+watch(monthKeys, () => loadPeriod(), { immediate: true })
 onMounted(preloadGoogleSheets)
 </script>

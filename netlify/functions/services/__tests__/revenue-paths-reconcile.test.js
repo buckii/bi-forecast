@@ -6,6 +6,7 @@ import { PAST_MONTHS, useFakeSources } from './fixtures/fake-sources.js'
 
 const require = createRequire(import.meta.url)
 const RevenueCalculator = require('../revenue-calculator.js')
+const { shareYearFetches } = require('../month-transactions.js')
 const { COMPONENT_NAMES, fetchMonthTransactions } = require('../transaction-components/index.js')
 
 // The Dashboard's live window: three months back through twelve forward.
@@ -59,6 +60,18 @@ describe('the Dashboard, the transaction drill-down and Revenue by Client agree'
       .filter(({ chart, transactions }) => Math.abs(chart - transactions) >= CENT)
 
     expect(mismatches).toEqual([])
+  })
+
+  it.each([2026, 2027])('%i: loading the whole year at once gives each month the same transactions', async (year) => {
+    const calculator = useFakeSources(new RevenueCalculator('company'))
+    await calculator.loadClientNames()
+    shareYearFetches(calculator, year)
+
+    for (const monthKey of Object.keys(detail).filter((key) => key.startsWith(String(year)))) {
+      for (const component of COMPONENT_NAMES) {
+        expect(await fetchMonthTransactions(calculator, component, monthKey)).toEqual(detail[monthKey][component])
+      }
+    }
   })
 
   it('each month’s client rows add up to the month’s total', () => {

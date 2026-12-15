@@ -15,7 +15,7 @@
               {{ picker.label }}
             </label>
             <select :id="picker.id" v-model.number="picker.model.value" :class="SELECT_CLASSES">
-              <option v-for="year in YEAR_OPTIONS" :key="year" :value="year">{{ year }}</option>
+              <option v-for="year in yearOptions" :key="year" :value="year">{{ year }}</option>
             </select>
           </div>
           <button class="btn-secondary" :disabled="loading" @click="load({ refresh: true })">Refresh</button>
@@ -139,22 +139,27 @@ import { downloadCsv, toCsv } from '../lib/csv.js'
 import { formatCurrencyCents, formatWholeDollars } from '../lib/format.js'
 import { CLIENT_GROUPS, REVENUE_CATEGORIES } from '../lib/revenue-categories.js'
 import { classifyClients, growthPercent, summarizeYear, summaryRowGroups } from '../lib/yearly-revenue.js'
+import { useAuthStore } from '../stores/auth'
 
 const SELECT_CLASSES =
   'block rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm font-medium text-gray-900 dark:text-gray-100 py-2 pl-3 pr-9 shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:opacity-50'
-const YEARS_OFFERED = 15
+const YEARS_FORWARD = 3
+// How far back the pickers go until the first year is set in Settings.
+const DEFAULT_YEARS_BACK = 14
 const TIE_OUT_TOLERANCE = 1
 const ZERO_TOLERANCE = 0.5
 const OPTIONAL_CATEGORIES = ['other', 'discounts']
 
+const authStore = useAuthStore()
 const { startYear, endYear, currentYear, years, results, loading, isLoading, load } = useRevenueByYear()
 const { headcountText, headcountFor, headcountDirty, setHeadcount, saveHeadcounts, savingHeadcount, saveCategory } =
   useRevenueSettings(years)
 
-const YEAR_OPTIONS = Array.from(
-  { length: YEARS_OFFERED },
-  (_unused, offset) => currentYear - YEARS_OFFERED + 1 + offset,
-)
+const yearOptions = computed(() => {
+  const firstYear = authStore.company?.settings?.firstYear ?? currentYear - DEFAULT_YEARS_BACK
+  const first = Math.min(firstYear, startYear.value)
+  return Array.from({ length: currentYear + YEARS_FORWARD - first + 1 }, (_unused, offset) => first + offset)
+})
 const rangePickers = [
   { id: 'year-range-start', label: 'From', model: startYear },
   { id: 'year-range-end', label: 'To', model: endYear },
@@ -213,8 +218,11 @@ const typeSeries = computed(() =>
 )
 
 const pickedYear = ref(null)
-const selectedYear = computed(() =>
-  loadedYears.value.includes(pickedYear.value) ? pickedYear.value : (loadedYears.value.at(-1) ?? null),
+const selectedYear = computed(
+  () =>
+    [pickedYear.value, currentYear].find((year) => loadedYears.value.includes(year)) ??
+    loadedYears.value.at(-1) ??
+    null,
 )
 const selectedData = computed(() => (selectedYear.value ? dataFor(selectedYear.value) : null))
 const selectedClients = computed(() =>

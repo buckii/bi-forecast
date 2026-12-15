@@ -111,6 +111,11 @@ export function formatMonth(value) {
   return dateFormatter({ year: 'numeric', month: 'short' }).format(date)
 }
 
+/** A column heading: "2026" for a year key, "Sep 2026" for a month key. */
+export function formatPeriod(key) {
+  return /^\d{4}$/.test(key) ? key : formatMonth(key)
+}
+
 export default {
   formatCurrency,
   formatCurrencyCents,
@@ -123,5 +128,6 @@ export default {
   formatDateLong,
   formatDateTime,
   formatMonth,
+  formatPeriod,
   parseDisplayDate,
 }

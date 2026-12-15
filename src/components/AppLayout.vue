@@ -112,7 +112,7 @@
               : 'border-l-4 border-transparent',
             sidebarCollapsed ? 'justify-center px-2' : 'px-6',
           ]"
-          :title="sidebarCollapsed ? 'Revenue by Year' : ''"
+          :title="sidebarCollapsed ? 'Revenue by Month/Year' : ''"
         >
           <svg
             class="w-5 h-5"
@@ -129,7 +129,7 @@
               d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
             />
           </svg>
-          <span v-if="!sidebarCollapsed" class="truncate">Revenue by Year</span>
+          <span v-if="!sidebarCollapsed" class="truncate">Revenue by Month/Year</span>
         </RouterLink>
 
         <RouterLink

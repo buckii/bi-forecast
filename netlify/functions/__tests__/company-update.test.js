@@ -2,7 +2,24 @@ import { describe, expect, it } from 'vitest'
 
 const { SETTING_VALIDATORS } = require('../company-update.js')
 
-const { headcountByYear, revenueCategoryOverrides } = SETTING_VALIDATORS
+const { firstYear, headcountByYear, revenueCategoryOverrides } = SETTING_VALIDATORS
+
+describe('firstYear', () => {
+  it('accepts a past year, this year, or blank', () => {
+    expect(() => firstYear(2009)).not.toThrow()
+    expect(() => firstYear(new Date().getFullYear())).not.toThrow()
+    expect(() => firstYear(null)).not.toThrow()
+  })
+
+  it.each([
+    ['text', '2009'],
+    ['a fraction', 2009.5],
+    ['a two-digit year', 9],
+    ['next year', new Date().getFullYear() + 1],
+  ])('rejects %s', (_label, value) => {
+    expect(() => firstYear(value)).toThrow(expect.objectContaining({ statusCode: 400 }))
+  })
+})
 
 describe('headcountByYear', () => {
   it('accepts an empty object and decimal averages', () => {

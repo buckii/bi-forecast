@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import MonthRangePicker from '../MonthRangePicker.vue'
 
-function mountPicker(start = '2026-01', end = '2026-12') {
-  return mount(MonthRangePicker, { props: { start, end } })
+function mountPicker(start = '2026-01', end = '2026-12', props = {}) {
+  return mount(MonthRangePicker, { props: { start, end, ...props } })
 }
 
 const lastUpdate = (wrapper) => [wrapper.emitted('update:start').at(-1)[0], wrapper.emitted('update:end').at(-1)[0]]
@@ -49,5 +49,52 @@ describe('MonthRangePicker arrows', () => {
     await wrapper.find('button[aria-label="Next period"]').trigger('click')
 
     expect(lastUpdate(wrapper)).toEqual(['2026-07', '2026-09'])
+  })
+})
+
+describe('MonthRangePicker dates', () => {
+  async function pickDate(wrapper, id, date) {
+    const input = wrapper.find(id)
+    input.element.value = date
+    await input.trigger('change')
+  }
+
+  it('shows the first and last day of the range', () => {
+    const wrapper = mountPicker('2026-01', '2026-02')
+    expect(wrapper.find('#month-range-start').element.value).toBe('2026-01-01')
+    expect(wrapper.find('#month-range-end').element.value).toBe('2026-02-28')
+  })
+
+  it('takes any day as its whole month, years back', async () => {
+    const wrapper = mountPicker()
+    await pickDate(wrapper, '#month-range-start', '2009-03-17')
+    expect(lastUpdate(wrapper)).toEqual(['2009-03', '2026-12'])
+  })
+
+  it('pulls the other end along to stay within a limit', async () => {
+    const wrapper = mountPicker('2026-01', '2026-12', { maxMonths: 24 })
+    await pickDate(wrapper, '#month-range-start', '2020-01-01')
+    expect(lastUpdate(wrapper)).toEqual(['2020-01', '2021-12'])
+  })
+
+  it('ignores a half-typed year and puts the date back on blur', async () => {
+    const wrapper = mountPicker()
+    await pickDate(wrapper, '#month-range-start', '0020-01-01')
+    expect(wrapper.emitted('update:start')).toBeUndefined()
+
+    await wrapper.find('#month-range-start').trigger('blur')
+    expect(wrapper.find('#month-range-start').element.value).toBe('2026-01-01')
+  })
+})
+
+describe('MonthRangePicker year ranges', () => {
+  it('sets the range and reports that years were chosen', async () => {
+    const yearRanges = [{ label: 'All Years · 2009–2026', start: '2009-01', end: '2026-12' }]
+    const wrapper = mountPicker('2026-01', '2026-06', { yearRanges })
+    await openQuickRanges(wrapper)
+    await pill(wrapper, 'All Years · 2009–2026').trigger('click')
+
+    expect(lastUpdate(wrapper)).toEqual(['2009-01', '2026-12'])
+    expect(wrapper.emitted('choose-years')).toHaveLength(1)
   })
 })

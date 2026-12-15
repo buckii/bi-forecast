@@ -1,30 +1,20 @@
 <template>
-  <div class="flex flex-wrap items-end gap-2">
-    <div>
-      <label for="month-range-start" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1"
-        >From</label
-      >
-      <select
-        id="month-range-start"
-        :class="SELECT_CLASSES"
-        :value="start"
+  <div class="relative flex flex-wrap items-end gap-2">
+    <div v-for="field in dateFields" :key="field.id">
+      <label :for="field.id" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
+        {{ field.label }}
+      </label>
+      <input
+        :id="field.id"
+        type="date"
+        :class="DATE_CLASSES"
+        :value="editing?.id === field.id ? editing.date : field.date"
+        :min="firstDateOfMonth(bounds.earliest)"
+        :max="lastDateOfMonth(bounds.latest)"
         :disabled="disabled"
-        @change="setStart($event.target.value)"
-      >
-        <option v-for="option in options" :key="option" :value="option">{{ formatMonth(option) }}</option>
-      </select>
-    </div>
-    <div>
-      <label for="month-range-end" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">To</label>
-      <select
-        id="month-range-end"
-        :class="SELECT_CLASSES"
-        :value="end"
-        :disabled="disabled"
-        @change="setEnd($event.target.value)"
-      >
-        <option v-for="option in options" :key="option" :value="option">{{ formatMonth(option) }}</option>
-      </select>
+        @change="chooseDate(field, $event.target.value)"
+        @blur="finishEditing(field, $event.target)"
+      />
     </div>
 
     <div class="flex items-center gap-1">
@@ -32,7 +22,7 @@
         type="button"
         class="btn-secondary px-2.5"
         aria-label="Previous period"
-        :disabled="disabled"
+        :disabled="disabled || !canShift(-span)"
         @click="shiftPeriod(-span)"
       >
         <ChevronLeftIcon class="w-4 h-4" aria-hidden="true" />
@@ -41,14 +31,14 @@
         type="button"
         class="btn-secondary px-2.5"
         aria-label="Next period"
-        :disabled="disabled"
+        :disabled="disabled || !canShift(span)"
         @click="shiftPeriod(span)"
       >
         <ChevronRightIcon class="w-4 h-4" aria-hidden="true" />
       </button>
     </div>
 
-    <div ref="quickRanges" class="relative" @keydown.esc="quickRangesOpen = false">
+    <div ref="quickRanges" class="xl:relative" @keydown.esc="quickRangesOpen = false">
       <button
         type="button"
         class="btn-secondary flex items-center gap-2"
@@ -66,6 +56,23 @@
         v-if="quickRangesOpen"
         class="absolute left-0 top-full mt-2 xl:left-full xl:top-0 xl:mt-0 xl:ml-2 z-30 w-[min(34rem,calc(100vw-2rem))] rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg p-4 space-y-3"
       >
+        <div
+          v-if="yearRanges.length"
+          class="flex flex-wrap items-center gap-1.5 pb-3 border-b border-gray-200 dark:border-gray-700"
+        >
+          <button
+            v-for="range in yearRanges"
+            :key="range.label"
+            type="button"
+            :class="['chip text-xs', isSelected(range) && 'chip-selected']"
+            :aria-pressed="isSelected(range)"
+            @click="chooseYears(range)"
+          >
+            {{ range.label }}
+          </button>
+          <slot name="year-ranges-note" />
+        </div>
+
         <div class="flex items-center gap-2">
           <span class="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
             Quick ranges
@@ -112,33 +119,36 @@
 import { CalendarDaysIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/vue/24/outline'
 import { onClickOutside } from '@vueuse/core'
 import { computed, ref } from 'vue'
-import { formatMonth } from '../lib/format.js'
-import { MAX_PERIOD_MONTHS, monthSpan, monthsBetween, shiftMonth } from '../lib/month-keys.js'
+import {
+  firstDateOfMonth,
+  isSelectableMonth,
+  lastDateOfMonth,
+  monthBounds,
+  monthSpan,
+  shiftMonth,
+} from '../lib/month-keys.js'
 
-const YEARS_BACK = 3
-const YEARS_FORWARD = 2
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const SELECT_CLASSES =
-  'block rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm font-medium text-gray-900 dark:text-gray-100 py-2 pl-3 pr-9 shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:opacity-50'
+const DATE_CLASSES =
+  'block rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm font-medium text-gray-900 dark:text-gray-100 py-2 px-3 shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:opacity-50 dark:[color-scheme:dark]'
 
 const props = defineProps({
   start: { type: String, required: true },
   end: { type: String, required: true },
   disabled: { type: Boolean, default: false },
+  maxMonths: { type: Number, default: Infinity },
+  // Whole-year ranges shown above the rest, as { label, start, end }.
+  yearRanges: { type: Array, default: () => [] },
 })
 
-const emit = defineEmits(['update:start', 'update:end'])
+const emit = defineEmits(['update:start', 'update:end', 'choose-years'])
 
 const thisYear = new Date().getFullYear()
-const defaultFirst = `${thisYear - YEARS_BACK}-01`
-const defaultLast = `${thisYear + YEARS_FORWARD}-12`
-// Stretches to cover the selection, so stepping past the default years never shows a blank select.
-const options = computed(() =>
-  monthsBetween(
-    props.start < defaultFirst ? props.start : defaultFirst,
-    props.end > defaultLast ? props.end : defaultLast,
-  ),
-)
+const bounds = monthBounds()
+const dateFields = computed(() => [
+  { id: 'month-range-start', label: 'From', date: firstDateOfMonth(props.start), choose: setStart },
+  { id: 'month-range-end', label: 'To', date: lastDateOfMonth(props.end), choose: setEnd },
+])
 const span = computed(() => monthSpan(props.start, props.end))
 
 const quickRanges = ref(null)
@@ -180,6 +190,26 @@ function chooseRange(range) {
   quickRangesOpen.value = false
 }
 
+function chooseYears(range) {
+  chooseRange(range)
+  emit('choose-years')
+}
+
+// The date being edited, left as typed until blur: rewriting it mid-edit would garble the typing.
+const editing = ref(null)
+
+/** Any day picks its whole month. A cleared or half-typed date is ignored, and blur puts the old one back. */
+function chooseDate(field, date) {
+  editing.value = { id: field.id, date }
+  const monthKey = date.slice(0, -3)
+  if (isSelectableMonth(monthKey)) field.choose(monthKey)
+}
+
+function finishEditing(field, input) {
+  editing.value = null
+  input.value = field.date
+}
+
 function update(start, end) {
   emit('update:start', start)
   emit('update:end', end)
@@ -189,15 +219,19 @@ function update(start, end) {
 function setStart(start) {
   let end = props.end
   if (end < start) end = start
-  if (monthSpan(start, end) > MAX_PERIOD_MONTHS) end = shiftMonth(start, MAX_PERIOD_MONTHS - 1)
+  if (monthSpan(start, end) > props.maxMonths) end = shiftMonth(start, props.maxMonths - 1)
   update(start, end)
 }
 
 function setEnd(end) {
   let start = props.start
   if (start > end) start = end
-  if (monthSpan(start, end) > MAX_PERIOD_MONTHS) start = shiftMonth(end, -(MAX_PERIOD_MONTHS - 1))
+  if (monthSpan(start, end) > props.maxMonths) start = shiftMonth(end, -(props.maxMonths - 1))
   update(start, end)
+}
+
+function canShift(offset) {
+  return isSelectableMonth(shiftMonth(props.start, offset)) && isSelectableMonth(shiftMonth(props.end, offset))
 }
 
 function shiftPeriod(offset) {

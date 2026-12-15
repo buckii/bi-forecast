@@ -11,9 +11,9 @@
             class="px-3 py-2 text-right font-semibold text-gray-900 dark:text-gray-100 align-bottom min-w-[7rem]"
           >
             {{ column.year }}
-            <span v-if="column.year === currentYear" class="ml-1 text-xs font-normal text-gray-500 dark:text-gray-400"
-              >YTD</span
-            >
+            <span v-if="column.year >= currentYear" class="ml-1 text-xs font-normal text-gray-500 dark:text-gray-400">{{
+              column.year === currentYear ? 'YTD' : 'so far'
+            }}</span>
             <span v-if="column.loading" role="status" aria-busy="true" class="sr-only">Loading {{ column.year }}…</span>
             <span
               v-if="column.error"

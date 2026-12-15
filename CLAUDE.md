@@ -178,11 +178,12 @@ const dateStr = recognitionDate.toISOString().split('T')[0]
 QuickBooks has a 500 req/min limit. The codebase uses several strategies:
 
 1. **100-150ms spacing** between API calls in `revenue-calculator.js` and cache prefetching
-2. **Data caching** - QBO/Pipedrive data cached in calculator instance
-3. **Archive reuse** - Pipedrive refresh loads existing QB data from today's archive
-4. **Pass cached data** - `getBalances()` accepts `monthsData` and `qboData` parameters
-5. **Pagination** - Invoices, journal entries and customers page through `qbo.queryAllPages()`
-6. **Fallback mode protection** - Pipedrive refresh detects incomplete QB data and prevents overwriting good archive data
+2. **Throttle retries** - `makeRequest` waits and retries a 429 up to three times
+3. **Data caching** - QBO/Pipedrive data cached in calculator instance
+4. **Archive reuse** - Pipedrive refresh loads existing QB data from today's archive
+5. **Pass cached data** - `getBalances()` accepts `monthsData` and `qboData` parameters
+6. **Pagination** - Invoices, journal entries and customers page through `qbo.queryAllPages()`
+7. **Fallback mode protection** - Pipedrive refresh detects incomplete QB data and prevents overwriting good archive data
 
 When modifying revenue calculations, always pass cached data to avoid N+1 queries:
 
@@ -287,13 +288,20 @@ Clients below `threshold` (default $3,000) collapse into one rollup line, so the
 
 ### Revenue by Client (`/client-summary`)
 
-A month × client table for any period up to 24 months. Nothing loads until the person presses Load, which
+A client table by month or by year (`group=year` in the URL), from 2000 through two years ahead. Nothing loads until the person presses Load, which
 puts the range in the URL; a link with `?start=YYYY-MM&end=YYYY-MM` loads that range at once.
-Each month is one `transaction-details-month` call that returns all six components, from the same
+By month, each month is one `transaction-details-month` call that returns all six components, from the same
 cache and `COMPONENT_FETCHERS` as the drill-down modal, and the browser groups them with
 `client-totals.js`, so its numbers match the Clients tab and Show Detail. Two months are in flight at
 once, because QuickBooks allows ten concurrent requests per company. Changing the range mid-load cancels
 months the new range drops and keeps the ones it still needs. A cold month takes about 2 seconds.
+By year, each year is one `transaction-details-year` call: `shareYearFetches` makes the same month fetchers read
+from one fetch of the whole year, and it fills the same per-month cache. A cold All Years takes about 70 seconds.
+Year ranges sit at the top of Quick ranges and switch to Year; All Years starts at `company.settings.firstYear`.
+Each client's first column with a number is marked green and its last red (`client-tenure.js`), counting every
+type whatever the filters show. `client-invoice-dates` supplies all-time invoice dates, so a short range does not
+mark a false start or end, and no red shows while revenue is planned or any Pipedrive deal is open. The dates come from a
+`TransactionList` report, because QuickBooks' query language has no MIN, MAX or GROUP BY.
 The picker opens on two quarters from `twoQuarterPeriod()` (`month-keys.js`), which keeps at least a
 month and a half either side of today and moves forward on Feb 15, May 15, Aug 15 and Nov 15.
 
@@ -307,7 +315,7 @@ The report uses the company's QuickBooks basis (cash today), which the page show
 
 ### Revenue by Year (`/revenue-by-year`)
 
-One `revenue-by-year?year=YYYY` call per calendar year, at most four in flight, plus the year before
+The pickers run from `company.settings.firstYear` through three years ahead. One `revenue-by-year?year=YYYY` call per calendar year, at most four in flight, plus the year before
 the range. Each runs QuickBooks' `ProfitAndLoss` with `summarize_column_by=Customers` and
 `accounting_method=Accrual`; `services/yearly-revenue.js` reads the Income section only (not Other
 Income) and rolls sub-customers into their parent through its "Total" column. The response carries

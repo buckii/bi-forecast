@@ -15,7 +15,7 @@ A multi-tenant Progressive Web Application for revenue forecasting that integrat
 - **Exception Tracking**: Monitor overdue deals, past charges, and unscheduled items
 - **Balance Monitoring**: Asset accounts and aged A/R reporting with payment recording
 - **Receive Payment**: Find a client's open invoices by name and record one QuickBooks payment across several of them
-- **Revenue by Client**: Month × client table for a chosen range of up to 24 months, loaded on demand with a progress bar; the range lives in the URL so a link reopens it
+- **Revenue by Client**: Client table by month or year for any range from the company's first year to two years ahead, with each client's first and last revenue highlighted, loaded on demand with a progress bar; the range lives in the URL so a link reopens it
 - **Expenses by Vendor**: Month × vendor table from the QuickBooks Expenses by Vendor Summary, with CSV, PDF and Google Sheets export
 - **Revenue by Year**: Calendar-year revenue from new vs existing clients, recurring vs project vs product, and revenue per employee, from the QuickBooks Profit and Loss by customer
 - **Claude Connector (MCP)**: Add `https://<your-site>/mcp` as a custom connector in claude.ai or Claude Desktop to ask about revenue by year and by client, and to compare two periods. Read-only; each person approves it once and can disconnect it in Settings → AI Tools. See `docs/mcp.md`
@@ -353,6 +353,8 @@ This allows secure HTTPS access to your local development server for webhook tes
 - `revenue-refresh-pipedrive.js` - Manual Pipedrive data refresh reusing existing QB data to minimize API calls
 - `transaction-details.js` - Drill-down transaction data with cache-first retrieval
 - `transaction-details-month.js` - All six components' transactions for one `?month=YYYY-MM`, cache-first, for Revenue by Client
+- `transaction-details-year.js` - The same for all twelve months of one `?year=YYYY`, from one set of QuickBooks calls
+- `client-invoice-dates.js` - Each client's first and last invoice date, and whether revenue is planned
 - `expenses-by-vendor.js` - Monthly vendor expenses for `?start=YYYY-MM&end=YYYY-MM` (up to 24 months) from the QuickBooks `VendorExpenses` report
 - `revenue-by-year.js` - One calendar year's income by account and by client for `?year=YYYY`, from the QuickBooks `ProfitAndLoss` report summarized by customer
 - `invoices-list.js` - Open invoices, every page, live or as of an archived date

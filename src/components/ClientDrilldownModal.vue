@@ -15,7 +15,7 @@
           <h3 id="client-drilldown-title" class="text-lg font-semibold text-gray-900 dark:text-gray-100">
             {{ client }}
           </h3>
-          <p class="text-xs text-gray-500 dark:text-gray-400">Revenue by month, {{ periodLabel }}</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">Revenue by {{ groupBy }}, {{ periodLabel }}</p>
         </div>
         <button
           ref="closeButton"
@@ -42,12 +42,12 @@
               <tr class="border-b border-gray-200 dark:border-gray-600">
                 <th scope="col" class="px-3 py-2 text-left font-semibold text-gray-700 dark:text-gray-300">Client</th>
                 <th
-                  v-for="monthKey in monthKeys"
-                  :key="monthKey"
+                  v-for="columnKey in columnKeys"
+                  :key="columnKey"
                   scope="col"
                   class="px-3 py-2 text-right font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap"
                 >
-                  {{ formatMonth(monthKey) }}
+                  {{ formatPeriod(columnKey) }}
                 </th>
                 <th scope="col" class="px-3 py-2 text-right font-semibold text-gray-700 dark:text-gray-300">Total</th>
               </tr>
@@ -61,13 +61,13 @@
                   {{ client }}
                 </th>
                 <td
-                  v-for="monthKey in monthKeys"
-                  :key="monthKey"
+                  v-for="columnKey in columnKeys"
+                  :key="columnKey"
                   class="px-3 py-2 text-right tabular-nums whitespace-nowrap"
-                  :class="amountClass(summary.months[monthKey])"
+                  :class="amountClass(summary.months[columnKey])"
                 >
-                  <span v-if="pendingMonths.includes(monthKey)" class="text-gray-300 dark:text-gray-600">…</span>
-                  <template v-else>{{ formatCell(summary.months[monthKey]) }}</template>
+                  <span v-if="pendingColumns.includes(columnKey)" class="text-gray-300 dark:text-gray-600">…</span>
+                  <template v-else>{{ formatCell(summary.months[columnKey]) }}</template>
                 </td>
                 <td
                   class="px-3 py-2 text-right tabular-nums whitespace-nowrap font-medium"
@@ -81,12 +81,12 @@
         </div>
 
         <div class="space-y-4">
-          <p v-if="!monthSections.length" class="text-sm text-gray-500 dark:text-gray-400">
+          <p v-if="!sections.length" class="text-sm text-gray-500 dark:text-gray-400">
             No transactions with the selected types.
           </p>
-          <section v-for="section in monthSections" :key="section.monthKey" class="space-y-1">
+          <section v-for="section in sections" :key="section.columnKey" class="space-y-1">
             <h4 class="flex justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
-              <span>{{ formatMonth(section.monthKey) }}</span>
+              <span>{{ formatPeriod(section.columnKey) }}</span>
               <span class="tabular-nums">{{ formatValue(section.total) }}</span>
             </h4>
             <ClientTransactionRow
@@ -108,7 +108,8 @@ import { computed, nextTick, ref, watch } from 'vue'
 import ClientTransactionRow from './ClientTransactionRow.vue'
 import TypeFilterPills from './TypeFilterPills.vue'
 import { clientName, monthlyClientRows } from '../lib/client-totals.js'
-import { formatMonth } from '../lib/format.js'
+import { formatPeriod } from '../lib/format.js'
+import { columnKeyFor, columnKeysFor } from '../lib/month-keys.js'
 import { useTypeFilter } from '../composables/useTypeFilter.js'
 
 const props = defineProps({
@@ -116,6 +117,7 @@ const props = defineProps({
   client: { type: String, default: '' },
   periodLabel: { type: String, required: true },
   monthKeys: { type: Array, required: true },
+  groupBy: { type: String, default: 'month' },
   transactionsByMonth: { type: Object, required: true },
   pendingMonths: { type: Array, default: () => [] },
   initialTypes: { type: Object, required: true },
@@ -129,6 +131,9 @@ const emit = defineEmits(['close'])
 const closeButton = ref(null)
 const { enabledTypes, allEnabled, toggleAll, toggleType } = useTypeFilter(true)
 
+const columnKeys = computed(() => columnKeysFor(props.monthKeys, props.groupBy))
+const pendingColumns = computed(() => columnKeysFor(props.pendingMonths, props.groupBy))
+
 // Each month's transactions for this client, before the type filters.
 const clientTransactionsByMonth = computed(() =>
   Object.fromEntries(
@@ -141,7 +146,7 @@ const clientTransactionsByMonth = computed(() =>
 
 const summary = computed(
   () =>
-    monthlyClientRows(clientTransactionsByMonth.value, props.monthKeys, enabledTypes.value)[0] || {
+    monthlyClientRows(clientTransactionsByMonth.value, props.monthKeys, enabledTypes.value, props.groupBy)[0] || {
       months: {},
       total: 0,
     },
@@ -155,13 +160,15 @@ const typeCounts = computed(() => {
   return counts
 })
 
-const monthSections = computed(() =>
-  props.monthKeys
-    .map((monthKey) => {
-      const transactions = clientTransactionsByMonth.value[monthKey]
+const sections = computed(() =>
+  columnKeys.value
+    .map((columnKey) => {
+      const transactions = props.monthKeys
+        .filter((monthKey) => columnKeyFor(monthKey, props.groupBy) === columnKey)
+        .flatMap((monthKey) => clientTransactionsByMonth.value[monthKey])
         .filter((transaction) => enabledTypes.value[transaction.type])
         .sort((first, second) => new Date(second.date) - new Date(first.date))
-      return { monthKey, transactions, total: summary.value.months[monthKey] || 0 }
+      return { columnKey, transactions, total: summary.value.months[columnKey] || 0 }
     })
     .filter((section) => section.transactions.length),
 )

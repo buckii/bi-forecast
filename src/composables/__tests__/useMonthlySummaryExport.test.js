@@ -8,8 +8,8 @@ const base = {
     { client: 'Acme', months: { '2026-01': 1100, '2026-02': 1100.004 }, total: 2200.004 },
     { client: 'Beta', months: { '2026-02': 550 }, total: 550 },
   ],
-  monthKeys: ['2026-01', '2026-02'],
-  monthTotals: { '2026-01': 1100, '2026-02': 1650.004 },
+  columnKeys: ['2026-01', '2026-02'],
+  columnTotals: { '2026-01': 1100, '2026-02': 1650.004 },
   grandTotal: 2750.004,
   pricePerPoint: 550,
 }

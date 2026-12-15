@@ -7,6 +7,8 @@ const QB_PAGE_SIZE = 100
 const PAGE_DELAY_MS = 100
 // 5,000 rows: several years of invoices at the current pace, well past the 19-month archive window.
 const DEFAULT_MAX_PAGES = 50
+// Waits before retrying a throttled request; together they stay inside a function's 60 seconds.
+const THROTTLE_DELAYS_MS = [3_000, 7_000, 15_000]
 // Refresh early so a token cannot lapse between the expiry check and the request that uses it.
 const TOKEN_EXPIRY_MARGIN_MS = 5 * 60 * 1000
 // A customer added within the hour can miss journal entry name matching until the saved list expires.
@@ -122,7 +124,12 @@ class QuickBooksService {
       fetchOptions.body = options.body
     }
 
-    const response = await fetch(url, fetchOptions)
+    let response = await fetch(url, fetchOptions)
+    for (const delay of THROTTLE_DELAYS_MS) {
+      if (response.status !== 429) break
+      await new Promise((resolve) => setTimeout(resolve, delay))
+      response = await fetch(url, fetchOptions)
+    }
 
     if (!response.ok) {
       // Capture intuit_tid header for error tracking
@@ -206,6 +213,17 @@ class QuickBooksService {
       'Invoice',
       `WHERE TxnDate >= '${startDate}' AND TxnDate <= '${endDate}' ORDER BY TxnDate DESC`,
       maxPages,
+    )
+  }
+
+  /** Every invoice's date, customer and amount as a report: one quick call, where the full records take a minute. */
+  async getInvoiceList() {
+    const { accessToken, realmId } = await this.getAccessToken()
+    const endDate = `${new Date().getFullYear() + 2}-12-31`
+    return this.makeRequest(
+      `reports/TransactionList?start_date=2000-01-01&end_date=${endDate}&transaction_type=Invoice&columns=tx_date,name,subt_nat_amount`,
+      realmId,
+      accessToken,
     )
   }
 

@@ -21,7 +21,7 @@ const transaction = (id, type, client, amount, date) => ({
   date,
 })
 
-function mountModal(initialTypes = ALL_TYPES) {
+function mountModal(initialTypes = ALL_TYPES, props = {}) {
   return mount(ClientDrilldownModal, {
     props: {
       isOpen: true,
@@ -39,6 +39,7 @@ function mountModal(initialTypes = ALL_TYPES) {
       initialTypes,
       formatCell: (amount) => (Math.abs(amount || 0) < 0.5 ? '' : formatWholeDollars(amount)),
       formatValue: formatWholeDollars,
+      ...props,
     },
   })
 }
@@ -65,6 +66,12 @@ describe('ClientDrilldownModal', () => {
     await journalEntries.trigger('click')
 
     expect(summaryCells(wrapper)).toEqual(['3,000', '', '3,000'])
+    expect(wrapper.findAll('section')).toHaveLength(1)
+  })
+
+  it('adds months into years when the page groups by year', () => {
+    const wrapper = mountModal(ALL_TYPES, { groupBy: 'year' })
+    expect(summaryCells(wrapper)).toEqual(['3,000', '3,000'])
     expect(wrapper.findAll('section')).toHaveLength(1)
   })
 
