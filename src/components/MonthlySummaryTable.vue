@@ -27,6 +27,9 @@
             <button class="hover:underline" @click="emit('sort', 'amount')">Total {{ sortIndicator('amount') }}</button>
           </th>
           <th scope="col" :class="[HEADER_CELL, 'px-3 text-right']">%</th>
+          <th v-if="showCumulative" scope="col" :class="[HEADER_CELL, 'px-3 text-right whitespace-nowrap']">
+            Cumulative %
+          </th>
         </tr>
         <SummaryTotalsRow v-if="rows.length" edge="top" v-bind="totalsRowProps" />
       </thead>
@@ -41,19 +44,23 @@
           </td>
           <td :class="[STICKY_TOTAL, 'bg-white dark:bg-gray-800 py-1.5']"><SkeletonBar class="w-16" /></td>
           <td class="px-3 py-1.5 text-right"><SkeletonBar class="w-8" /></td>
+          <td v-if="showCumulative" class="px-3 py-1.5 text-right"><SkeletonBar class="w-8" /></td>
         </tr>
       </tbody>
 
       <tbody v-else-if="!rows.length">
         <tr>
-          <td :colspan="columnKeys.length + 3" class="px-3 py-8 text-center text-gray-500 dark:text-gray-400">
+          <td
+            :colspan="columnKeys.length + (showCumulative ? 4 : 3)"
+            class="px-3 py-8 text-center text-gray-500 dark:text-gray-400"
+          >
             {{ emptyMessage }}
           </td>
         </tr>
       </tbody>
 
       <tbody v-else>
-        <tr v-for="row in rows" :key="row[labelField]">
+        <tr v-for="(row, index) in rows" :key="row[labelField]">
           <th scope="row" :class="[STICKY_CLIENT, 'bg-inherit py-1.5 font-normal']" :title="row[labelField]">
             <button
               v-if="selectable"
@@ -87,6 +94,13 @@
             <SkeletonBar v-if="pendingColumns.length" class="w-8" />
             <template v-else>{{ formatShare(row.total, totals.grandTotal) }}</template>
           </td>
+          <td
+            v-if="showCumulative"
+            class="px-3 py-1.5 text-right tabular-nums whitespace-nowrap text-gray-500 dark:text-gray-400"
+          >
+            <SkeletonBar v-if="pendingColumns.length" class="w-8" />
+            <template v-else>{{ formatShare(cumulativeTotals[index], totals.grandTotal) }}</template>
+          </td>
         </tr>
       </tbody>
 
@@ -98,11 +112,10 @@
 </template>
 
 <script>
-// A bar on the left edge means it starts here, on the right that it ends here, so position carries it as well as color.
 export const MARK_STYLES = {
   first: {
     label: 'First revenue',
-    cell: 'text-gray-900 dark:text-white bg-green-100 dark:bg-green-900/60 shadow-[inset_4px_0_0_theme(colors.green.600)] dark:shadow-[inset_4px_0_0_theme(colors.green.400)]',
+    cell: 'text-gray-900 dark:text-white bg-green-100 dark:bg-green-900/60 shadow-[inset_-4px_0_0_theme(colors.green.600)] dark:shadow-[inset_-4px_0_0_theme(colors.green.400)]',
   },
   last: {
     label: 'Last revenue',
@@ -119,7 +132,7 @@ export const MARK_STYLES = {
 import { useWindowSize } from '@vueuse/core'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { formatPeriod, formatShare } from '../lib/format.js'
-import { monthlyTotals } from '../lib/monthly-rows.js'
+import { monthlyTotals, runningTotals } from '../lib/monthly-rows.js'
 import SkeletonBar from './SkeletonBar.vue'
 import SummaryTotalsRow, { STICKY_CLIENT, STICKY_TOTAL } from './SummaryTotalsRow.vue'
 
@@ -145,11 +158,13 @@ const props = defineProps({
   // (row, columnKey) => a MARK_STYLES key, or null for a plain cell.
   cellMark: { type: Function, default: () => null },
   selectable: { type: Boolean, default: false },
+  showCumulative: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['sort', 'select'])
 
 const totals = computed(() => monthlyTotals(props.rows, props.columnKeys))
+const cumulativeTotals = computed(() => runningTotals(props.rows))
 
 const totalsRowProps = computed(() => ({
   columnKeys: props.columnKeys,
@@ -158,6 +173,7 @@ const totalsRowProps = computed(() => ({
   grandTotal: totals.value.grandTotal,
   formatCell: props.formatCell,
   formatValue: props.formatValue,
+  showCumulative: props.showCumulative,
 }))
 
 // Sized so the table ends at the bottom of the window, keeping both total rows in view.

@@ -27,6 +27,12 @@ export function sortMonthlyRows(rows, sortBy, direction, labelField) {
   })
 }
 
+/** The sum of each row's total and every total above it, in the order given. */
+export function runningTotals(rows) {
+  let sum = 0
+  return rows.map((row) => (sum += row.total))
+}
+
 /** @returns {{columnTotals: Record<string, number>, grandTotal: number}} */
 export function monthlyTotals(rows, columnKeys) {
   const columnTotals = Object.fromEntries(

@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { downloadCsv, toCsv } from '../lib/csv.js'
 import { formatPeriod } from '../lib/format.js'
 import { createSpreadsheet } from '../lib/google-sheets.js'
+import { runningTotals } from '../lib/monthly-rows.js'
 import { useToast } from './useToast.js'
 
 /** "Revenue by Client 2026-01 to 2026-12 as of 2026-09-29", dated in local time. */
@@ -22,6 +23,7 @@ export function monthlySummaryTable({
   grandTotal,
   isPoints,
   pricePerPoint,
+  showCumulative = false,
 }) {
   const toUnits = (amount) => {
     if (!amount) return ''
@@ -38,12 +40,19 @@ export function monthlySummaryTable({
   const valuePattern = isPoints ? '#,##0.0' : '#,##0.00'
   const columnPatterns = [null, ...columnKeys.map(() => valuePattern), valuePattern, '0.0"%"']
 
+  if (showCumulative) {
+    headers.push('Cumulative %')
+    runningTotals(rows).forEach((sum, index) => tableRows[index].push(share(sum)))
+    tableRows.at(-1).push('')
+    columnPatterns.push('0.0"%"')
+  }
+
   return { headers, tableRows, columnPatterns }
 }
 
 /**
- * CSV, PDF and Google Sheets exports of a monthly summary. `title`, `labelField` and `labelHeader`
- * are plain strings; every other argument is a ref or computed.
+ * CSV, PDF and Google Sheets exports of a monthly summary. `title`, `labelField`, `labelHeader` and
+ * `showCumulative` are plain values; every other argument is a ref or computed.
  */
 export function useMonthlySummaryExport({
   title,
@@ -57,6 +66,7 @@ export function useMonthlySummaryExport({
   pricePerPoint,
   startMonth,
   endMonth,
+  showCumulative = false,
 }) {
   const toast = useToast()
   const creatingSheet = ref(false)
@@ -74,6 +84,7 @@ export function useMonthlySummaryExport({
       grandTotal: grandTotal.value,
       isPoints: units.value === 'points',
       pricePerPoint: pricePerPoint.value,
+      showCumulative,
     })
 
   function exportToCsv() {

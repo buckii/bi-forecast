@@ -17,6 +17,7 @@
       <SkeletonBar v-if="pendingColumns.length" class="w-10" />
       <template v-else>{{ grandTotal ? '100%' : '' }}</template>
     </td>
+    <td v-if="showCumulative" :class="cellClass"></td>
   </tr>
 </template>
 
@@ -41,6 +42,7 @@ const props = defineProps({
   grandTotal: { type: Number, required: true },
   formatCell: { type: Function, required: true },
   formatValue: { type: Function, required: true },
+  showCumulative: { type: Boolean, default: false },
 })
 
 const cellClass = computed(() => [
