@@ -298,7 +298,7 @@ months the new range drops and keeps the ones it still needs. A cold month takes
 By year, each year is one `transaction-details-year` call: `shareYearFetches` makes the same month fetchers read
 from one fetch of the whole year, and it fills the same per-month cache. A cold All Years takes about 70 seconds.
 Year ranges sit at the top of Quick ranges and switch to Year; All Years starts at `company.settings.firstYear`.
-The Cumulative % column adds up shares in the order the rows are sorted (`runningTotals`).
+The table's `ranked` prop numbers the rows and adds Cumulative %, both in the order the rows are sorted.
 Each client's first column with a number is marked green and its last red (`client-tenure.js`), counting every
 type whatever the filters show. `client-invoice-dates` supplies all-time invoice dates, so a short range does not
 mark a false start or end, and no red shows while revenue is planned or any Pipedrive deal is open. The dates come from a

@@ -15,7 +15,7 @@ A multi-tenant Progressive Web Application for revenue forecasting that integrat
 - **Exception Tracking**: Monitor overdue deals, past charges, and unscheduled items
 - **Balance Monitoring**: Asset accounts and aged A/R reporting with payment recording
 - **Receive Payment**: Find a client's open invoices by name and record one QuickBooks payment across several of them
-- **Revenue by Client**: Client table by month or year for any range from the company's first year to two years ahead, with each client's first and last revenue highlighted and a cumulative % column, loaded on demand with a progress bar; the range lives in the URL so a link reopens it
+- **Revenue by Client**: Client table by month or year for any range from the company's first year to two years ahead, with each client's first and last revenue highlighted, numbered rows and a cumulative % column, loaded on demand with a progress bar; the range lives in the URL so a link reopens it
 - **Expenses by Vendor**: Month × vendor table from the QuickBooks Expenses by Vendor Summary, with CSV, PDF and Google Sheets export
 - **Revenue by Year** ("Revenue by Month/Year" in the menu): Calendar-year revenue from new clients (their first 12 months) vs existing clients, recurring vs project vs product, and revenue per employee, from the QuickBooks Profit and Loss by customer
 - **Claude Connector (MCP)**: Add `https://<your-site>/mcp` as a custom connector in claude.ai or Claude Desktop to ask about revenue by year and by client, and to compare two periods. Read-only; each person approves it once and can disconnect it in Settings → AI Tools. See `docs/mcp.md`
