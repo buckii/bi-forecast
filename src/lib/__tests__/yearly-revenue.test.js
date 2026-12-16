@@ -1,27 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import {
-  classifyClients,
-  growthPercent,
-  mergeHeadcounts,
-  nextCategoryOverrides,
-  summarizeYear,
-} from '../yearly-revenue.js'
+import { growthPercent, mergeHeadcounts, nextCategoryOverrides, summarizeYear } from '../yearly-revenue.js'
 
 const categories = (values = {}) => ({ recurring: 0, project: 0, product: 0, other: 0, discounts: 0, ...values })
-const client = (name, total, values = { project: total }) => ({ client: name, total, categories: categories(values) })
-
-const priorYear = {
-  year: 2025,
-  total: 1000,
-  clients: [client('Acme', 900), client('Zeroed Out', 0)],
-  unattributed: { total: 100, categories: categories({ other: 100 }) },
-  accounts: [],
-}
+const client = (name, total, newRevenue, status) => ({ client: name, total, newRevenue, status })
 
 const year = {
   year: 2026,
   total: 1250.4,
-  clients: [client('ACME', 700, { recurring: 600, project: 100 }), client('Zeroed Out', 300), client('Brand New', 200)],
+  clients: [
+    client('Acme', 700, 0, 'existing'),
+    client('Halfway', 300, 200, 'existing'),
+    client('Beta', 200, 200, 'new'),
+  ],
   unattributed: { total: 50, categories: categories({ discounts: -50, other: 100 }) },
   accounts: [
     { id: '1', category: 'recurring', total: 600 },
@@ -31,28 +21,14 @@ const year = {
   ],
 }
 
-describe('classifyClients', () => {
-  const statuses = Object.fromEntries(classifyClients(year, priorYear).map((entry) => [entry.client, entry.status]))
-
-  it('calls a client existing when it had revenue last year, ignoring case', () => {
-    expect(statuses.ACME).toBe('existing')
-  })
-
-  it('calls a client new when last year it was absent or at $0', () => {
-    expect(statuses['Brand New']).toBe('new')
-    expect(statuses['Zeroed Out']).toBe('new')
-  })
-
-  it('returns null until the prior year has loaded', () => {
-    expect(classifyClients(year, null)).toBeNull()
-  })
-})
-
 describe('summarizeYear', () => {
-  const summary = summarizeYear(year, priorYear, 5)
+  const summary = summarizeYear(year, 5)
+
+  it('puts each part of a split client in its own group but counts the client once', () => {
+    expect(summary).toMatchObject({ newRevenue: 400, existingRevenue: 800, newClientCount: 1, existingClientCount: 2 })
+  })
 
   it('splits the total into new, existing and unattributed, which add back up to it', () => {
-    expect(summary).toMatchObject({ newRevenue: 500, existingRevenue: 700, newClientCount: 2, existingClientCount: 1 })
     expect(summary.newRevenue + summary.existingRevenue + summary.unattributedRevenue).toBeCloseTo(summary.total, 2)
   })
 
@@ -67,17 +43,8 @@ describe('summarizeYear', () => {
   })
 
   it('has no revenue per employee without a headcount', () => {
-    expect(summarizeYear(year, priorYear, null)).toMatchObject({ headcount: null, revenuePerEmployee: null })
-    expect(summarizeYear(year, priorYear, 0).revenuePerEmployee).toBeNull()
-  })
-
-  it('leaves new and existing empty while the prior year is loading', () => {
-    expect(summarizeYear(year, null, 5)).toMatchObject({
-      newRevenue: null,
-      existingRevenue: null,
-      newClientCount: null,
-      unattributedRevenue: 50,
-    })
+    expect(summarizeYear(year, null)).toMatchObject({ headcount: null, revenuePerEmployee: null })
+    expect(summarizeYear(year, 0).revenuePerEmployee).toBeNull()
   })
 })
 

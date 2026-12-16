@@ -135,12 +135,12 @@ async function clientDetail(company, { client, months, components, limit, offset
 
 async function revenueByYear(company, { startYear, endYear, clientLimit }, { loadYear } = {}) {
   const load = loadYear || ((year) => loadYearlyRevenue(company, year))
-  const years = Array.from({ length: endYear - startYear + 2 }, (_, index) => startYear - 1 + index)
+  const years = Array.from({ length: endYear - startYear + 1 }, (_, index) => startYear + index)
   const { loaded } = await loadWithinBudget(years, load, { budgetMs: Infinity, concurrency: YEARS_IN_FLIGHT })
 
   const lists = []
-  const summaries = years.slice(1).map((year) => {
-    const summary = summarizeYear(loaded[year], loaded[year - 1])
+  const summaries = years.map((year) => {
+    const summary = summarizeYear(loaded[year])
     const clients = section(summary.clients, {
       limit: clientLimit,
       more: () => 'Pass a higher client_limit (up to 500), or a narrower year range.',

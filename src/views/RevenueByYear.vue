@@ -81,10 +81,11 @@
               </select>
             </div>
           </div>
-          <YearClientsTable v-if="selectedClients" :clients="selectedClients" :categories="clientCategories" />
-          <p v-else class="text-sm text-gray-500 dark:text-gray-400">
-            {{ selectedYear - 1 }} has not loaded, so clients cannot be marked new or existing yet.
+          <p class="text-sm text-gray-500 dark:text-gray-400">
+            A client's first 12 months of revenue is new and the rest is existing. Each client counts once a year, as
+            new if it started in July of the year before or later.
           </p>
+          <YearClientsTable :clients="selectedClients" :categories="clientCategories" />
         </section>
 
         <section v-if="selectedData" class="card space-y-3" aria-labelledby="accounts-heading">
@@ -138,7 +139,7 @@ import { useRevenueSettings } from '../composables/useRevenueSettings.js'
 import { downloadCsv, toCsv } from '../lib/csv.js'
 import { formatCurrencyCents, formatWholeDollars } from '../lib/format.js'
 import { CLIENT_GROUPS, REVENUE_CATEGORIES } from '../lib/revenue-categories.js'
-import { classifyClients, growthPercent, summarizeYear, summaryRowGroups } from '../lib/yearly-revenue.js'
+import { growthPercent, summarizeYear, summaryRowGroups } from '../lib/yearly-revenue.js'
 import { useAuthStore } from '../stores/auth'
 
 const SELECT_CLASSES =
@@ -176,7 +177,7 @@ const columns = computed(() =>
       loading: isLoading(year),
       error: results.value[year]?.error || '',
       priorLoading: isLoading(year - 1),
-      summary: data ? summarizeYear(data, prior, headcountFor(year)) : null,
+      summary: data ? summarizeYear(data, headcountFor(year)) : null,
       growth: data && prior ? growthPercent(data.total, prior.total) : null,
     }
   }),
@@ -225,12 +226,10 @@ const selectedYear = computed(
     null,
 )
 const selectedData = computed(() => (selectedYear.value ? dataFor(selectedYear.value) : null))
-const selectedClients = computed(() =>
-  selectedData.value ? classifyClients(selectedData.value, dataFor(selectedYear.value - 1)) : null,
-)
+const selectedClients = computed(() => selectedData.value?.clients || [])
 const clientCategories = computed(() =>
   REVENUE_CATEGORIES.filter((category) =>
-    (selectedClients.value || []).some((client) => Math.abs(client.categories[category.value]) >= ZERO_TOLERANCE),
+    selectedClients.value.some((client) => Math.abs(client.categories[category.value]) >= ZERO_TOLERANCE),
   ),
 )
 const sortedAccounts = computed(() =>

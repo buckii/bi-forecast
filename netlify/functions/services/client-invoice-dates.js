@@ -50,7 +50,7 @@ function clientsWithPlans(months, openDeals, currentMonth, resolveClientName) {
 }
 
 /** The rows of a TransactionList report asked for with tx_date, name and subt_nat_amount. */
-function parseInvoiceListReport(report) {
+function parseTransactionListReport(report) {
   if (!Array.isArray(report?.Columns?.Column)) throw new Error('Unexpected QuickBooks transaction list')
 
   const invoices = []
@@ -66,4 +66,4 @@ function parseInvoiceListReport(report) {
   return invoices
 }
 
-module.exports = { clientInvoiceDates, clientsWithPlans, parseInvoiceListReport }
+module.exports = { clientInvoiceDates, clientsWithPlans, parseTransactionListReport }

@@ -85,7 +85,7 @@ const components = [
     'YearClientsTable',
     YearClientsTable,
     {
-      clients: [{ client: 'Acme', status: 'new', total: 100, categories: { project: 100 } }],
+      clients: [{ client: 'Acme', status: 'new', total: 100, newRevenue: 100, categories: { project: 100 } }],
       categories: [{ value: 'project', label: 'Project' }],
     },
   ],

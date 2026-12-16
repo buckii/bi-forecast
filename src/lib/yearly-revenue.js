@@ -1,44 +1,21 @@
-// New-versus-existing clients and the per-year summary on Revenue by Year.
+// The per-year summary on Revenue by Year.
 
 import { CLIENT_GROUPS, REVENUE_CATEGORIES } from './revenue-categories.js'
-
-// Matches the server, which treats anything under half a dollar as nothing.
-const ZERO_TOLERANCE = 0.5
 
 const roundCents = (amount) => Math.round(amount * 100) / 100
 const sum = (amounts) => roundCents(amounts.reduce((total, amount) => total + amount, 0))
 
 /**
- * Each client tagged `new` or `existing`. A client is existing in a year when it brought in revenue
- * the calendar year before. Null until the prior year has loaded, so nobody is called new by default.
+ * One year's column on the summary table. The server splits each client's revenue, so a client partway through
+ * its first 12 months adds to both new and existing but is counted once, under its status.
  */
-export function classifyClients(yearData, priorYearData) {
-  if (!yearData || !priorYearData) return null
-
-  const priorClients = new Set(
-    priorYearData.clients
-      .filter((client) => client.total >= ZERO_TOLERANCE)
-      .map((client) => client.client.toLowerCase()),
-  )
-  return yearData.clients.map((client) => ({
-    ...client,
-    status: priorClients.has(client.client.toLowerCase()) ? 'existing' : 'new',
-  }))
-}
-
-/** One year's column on the summary table. New and existing are null until the prior year has loaded. */
-export function summarizeYear(yearData, priorYearData, headcount) {
-  const classified = classifyClients(yearData, priorYearData)
-  const ofStatus = (status) => classified?.filter((client) => client.status === status) ?? null
-  const newClients = ofStatus('new')
-  const existingClients = ofStatus('existing')
-
-  const newRevenue = newClients && sum(newClients.map((client) => client.total))
-  const existingRevenue = existingClients && sum(existingClients.map((client) => client.total))
+export function summarizeYear(yearData, headcount) {
+  const { clients } = yearData
+  const countOf = (status) => clients.filter((client) => client.status === status).length
+  const newRevenue = sum(clients.map((client) => client.newRevenue))
+  const existingRevenue = sum(clients.map((client) => client.total - client.newRevenue))
   // The remainder, so sub-dollar clients the server drops still count toward the year's total.
-  const unattributedRevenue = classified
-    ? roundCents(yearData.total - newRevenue - existingRevenue)
-    : yearData.unattributed.total
+  const unattributedRevenue = roundCents(yearData.total - newRevenue - existingRevenue)
 
   const categories = Object.fromEntries(
     REVENUE_CATEGORIES.map(({ value }) => [
@@ -54,8 +31,8 @@ export function summarizeYear(yearData, priorYearData, headcount) {
     newRevenue,
     existingRevenue,
     unattributedRevenue,
-    newClientCount: newClients?.length ?? null,
-    existingClientCount: existingClients?.length ?? null,
+    newClientCount: countOf('new'),
+    existingClientCount: countOf('existing'),
     categories,
     headcount: hasHeadcount ? headcount : null,
     revenuePerEmployee: hasHeadcount ? yearData.total / headcount : null,

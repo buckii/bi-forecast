@@ -72,7 +72,6 @@ function parseYears({ start_year: startYear, end_year: endYear, client_limit: cl
   }
   if (endYear < startYear) throw badArgument('end_year must be on or after start_year')
   if (endYear - startYear + 1 > MAX_YEARS) throw badArgument(`At most ${MAX_YEARS} years at a time`)
-  if (validateYear(String(startYear - 1), currentYear)) throw badArgument('start_year must be after 2000')
   return { startYear, endYear, clientLimit: limitArg(clientLimit, 25, 'client_limit') }
 }
 
@@ -82,8 +81,10 @@ const MCP_TOOLS = [
     description:
       'Revenue per calendar year from the QuickBooks Profit and Loss by Customer (accrual): total, the QuickBooks ' +
       'total, totals by revenue type (recurring, project, product, other, discounts), new vs existing vs ' +
-      'unattributed clients, and each client with its total and status. A client is existing when it brought in ' +
-      'at least half a dollar the year before. Clients are listed 25 per year unless client_limit says otherwise.',
+      'unattributed clients, and each client with its total, new_revenue and status. Revenue from the 12 months ' +
+      "starting with a client's first invoice or sales receipt is new and the rest is existing, so one client can " +
+      'have both in a year. Each client is counted once per year, as new if its first month was July of the year ' +
+      'before or later. Clients are listed 25 per year unless client_limit says otherwise.',
     inputSchema: {
       type: 'object',
       properties: {

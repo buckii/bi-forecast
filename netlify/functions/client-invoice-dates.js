@@ -3,7 +3,11 @@
 
 const { createHandler } = require('./utils/handler.js')
 const { monthStartString } = require('./utils/dates.js')
-const { clientInvoiceDates, clientsWithPlans, parseInvoiceListReport } = require('./services/client-invoice-dates.js')
+const {
+  clientInvoiceDates,
+  clientsWithPlans,
+  parseTransactionListReport,
+} = require('./services/client-invoice-dates.js')
 const { loadYearTransactions } = require('./services/month-transactions.js')
 const RevenueCalculator = require('./services/revenue-calculator.js')
 
@@ -13,7 +17,7 @@ exports.handler = createHandler({ errorMessage: 'Failed to get client invoice da
   const thisYear = Number(currentMonth.slice(0, 4))
 
   const [report, months, nextYearMonths, openDeals] = await Promise.all([
-    calculator.qbo.getInvoiceList(),
+    calculator.qbo.getTransactionList('Invoice'),
     loadYearTransactions(company._id, String(thisYear)),
     loadYearTransactions(company._id, String(thisYear + 1)),
     calculator.pipedrive.getOpenDeals(),
@@ -21,7 +25,7 @@ exports.handler = createHandler({ errorMessage: 'Failed to get client invoice da
   ])
 
   const resolveClientName = (name) => calculator.resolveClientName(name)
-  const dates = clientInvoiceDates(parseInvoiceListReport(report), resolveClientName)
+  const dates = clientInvoiceDates(parseTransactionListReport(report), resolveClientName)
   const planned = clientsWithPlans([...months, ...nextYearMonths], openDeals, currentMonth, resolveClientName)
 
   return {

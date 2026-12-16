@@ -36,6 +36,7 @@
           <td class="py-2 px-2 text-right font-medium text-gray-900 dark:text-gray-100">
             {{ formatWholeDollars(client.total) }}
           </td>
+          <td class="py-2 px-2 text-right text-gray-700 dark:text-gray-300">{{ formatCell(client.newRevenue) }}</td>
           <td
             v-for="category in categories"
             :key="category.value"
@@ -56,7 +57,7 @@ import { formatWholeDollars } from '../lib/format.js'
 import { CLIENT_GROUPS } from '../lib/revenue-categories.js'
 
 const props = defineProps({
-  // Each client is { client, status, total, categories }.
+  // Each client is { client, status, total, newRevenue, categories }.
   clients: { type: Array, required: true },
   categories: { type: Array, required: true },
 })
@@ -69,6 +70,7 @@ const columns = computed(() => [
   { field: 'client', label: 'Client' },
   { field: 'status', label: 'Status' },
   { field: 'total', label: 'Total', numeric: true },
+  { field: 'newRevenue', label: 'New revenue', numeric: true },
   ...props.categories.map((category) => ({
     field: category.value,
     label: category.label,
@@ -79,7 +81,7 @@ const columns = computed(() => [
 
 const sortValue = (client, field) => {
   if (field === 'client' || field === 'status') return client[field].toLowerCase()
-  return field === 'total' ? client.total : client.categories[field] || 0
+  return client[field] ?? client.categories[field] ?? 0
 }
 
 const sorted = computed(() => {

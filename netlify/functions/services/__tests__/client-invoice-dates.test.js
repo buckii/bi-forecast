@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
-const { clientInvoiceDates, clientsWithPlans, parseInvoiceListReport } = require('../client-invoice-dates.js')
+const { clientInvoiceDates, clientsWithPlans, parseTransactionListReport } = require('../client-invoice-dates.js')
 
 const invoice = (TxnDate, name, TotalAmt = 100) => ({ TxnDate, TotalAmt, CustomerRef: { name } })
 
@@ -50,7 +50,7 @@ describe('clientsWithPlans', () => {
   })
 })
 
-describe('parseInvoiceListReport', () => {
+describe('parseTransactionListReport', () => {
   const columns = { Column: [{}, {}, {}] }
   const row = (...values) => ({ type: 'Data', ColData: values.map((value) => ({ value })) })
 
@@ -64,13 +64,13 @@ describe('parseInvoiceListReport', () => {
         ],
       },
     }
-    expect(parseInvoiceListReport(report)).toEqual([
+    expect(parseTransactionListReport(report)).toEqual([
       invoice('2020-05-01', 'Acme', 1500),
       invoice('2021-01-01', 'Beta', 5),
     ])
   })
 
   it('throws on anything that is not the report, rather than reading it as no invoices', () => {
-    expect(() => parseInvoiceListReport({})).toThrow('Unexpected')
+    expect(() => parseTransactionListReport({})).toThrow('Unexpected')
   })
 })

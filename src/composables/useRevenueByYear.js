@@ -7,7 +7,7 @@ const MAX_IN_FLIGHT = 4
 
 /**
  * The selected year range and each year's Profit and Loss by client. Every year loads on its own, so
- * the page fills in as they land. The year before the range is loaded too, to classify the first year.
+ * the page fills in as they land. The year before the range is loaded too, for the first year's growth.
  */
 export function useRevenueByYear() {
   const authStore = useAuthStore()

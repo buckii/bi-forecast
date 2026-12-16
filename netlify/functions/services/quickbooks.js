@@ -1,5 +1,6 @@
 // Using built-in fetch API
 const { getCollection } = require('../utils/database.js')
+const { addDays, monthStartString, toDateString } = require('../utils/dates.js')
 const { decrypt, encrypt } = require('../utils/encryption.js')
 
 const QB_PAGE_SIZE = 100
@@ -216,12 +217,15 @@ class QuickBooksService {
     )
   }
 
-  /** Every invoice's date, customer and amount as a report: one quick call, where the full records take a minute. */
-  async getInvoiceList() {
+  /**
+   * Every transaction of one type, 'Invoice' or 'SalesReceipt', as a report of date, customer and amount: one quick
+   * call, where the full records take a minute.
+   */
+  async getTransactionList(type) {
     const { accessToken, realmId } = await this.getAccessToken()
     const endDate = `${new Date().getFullYear() + 2}-12-31`
     return this.makeRequest(
-      `reports/TransactionList?start_date=2000-01-01&end_date=${endDate}&transaction_type=Invoice&columns=tx_date,name,subt_nat_amount`,
+      `reports/TransactionList?start_date=2000-01-01&end_date=${endDate}&transaction_type=${type}&columns=tx_date,name,subt_nat_amount`,
       realmId,
       accessToken,
     )
@@ -271,10 +275,12 @@ class QuickBooksService {
     return this.makeRequest(endpoint, realmId, accessToken)
   }
 
-  async getProfitAndLossByCustomer(year) {
+  /** The whole year, or January through `lastMonth` ('YYYY-MM'). */
+  async getProfitAndLossByCustomer(year, lastMonth = `${year}-12`) {
+    const endDate = toDateString(addDays(monthStartString(`${lastMonth}-01`, 1), -1))
     const { accessToken, realmId } = await this.getAccessToken()
     const endpoint =
-      `reports/ProfitAndLoss?start_date=${year}-01-01&end_date=${year}-12-31` +
+      `reports/ProfitAndLoss?start_date=${year}-01-01&end_date=${endDate}` +
       '&summarize_column_by=Customers&accounting_method=Accrual'
     return this.makeRequest(endpoint, realmId, accessToken)
   }
