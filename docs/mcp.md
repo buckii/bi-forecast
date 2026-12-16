@@ -22,7 +22,7 @@ All four read and never change anything (`services/mcp-tools.js`; the reports ar
 - Month tools use `loadMonthTransactions` (`services/month-transactions.js`), the same loader and cache as Revenue by
   Client, and all six components unless `types` narrows them. The grouping in `services/client-revenue.js` is a server
   copy of `src/lib/client-totals.js`; `client-revenue.test.js` runs both over one fixture and fails on a difference.
-  The new vs existing rule in `services/yearly-summary.js` is held to the page's the same way.
+  The page and `revenue_by_year` load each year through `services/yearly-summary.js`, so they share one new vs existing split.
 - A cold month takes 2 to 3 seconds, so a long range may not finish in one call. No month starts after
   `LOAD_BUDGET_MS` (15 seconds); the tool then answers `ready: false` with the months still to load and no totals,
   and the same call again continues from the cache.

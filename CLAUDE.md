@@ -64,7 +64,7 @@ npm run deploy          # Build and deploy to Netlify production
   - `csv.js` - CSV writing that quotes only the fields that need it
   - `revenue-stack.js` - `stackRevenue`, the chart's bar stacking: negatives lower the base so the top is the net
   - `revenue-categories.js` - Revenue by Year's five revenue types and three client groups: labels and chart colors
-  - `yearly-revenue.js` - new vs existing clients and the per-year summary on Revenue by Year
+  - `yearly-revenue.js` - the per-year summary on Revenue by Year; the server splits new and existing revenue
 - **Composables**: a view keeps its wiring; the work lives in `src/composables/`. Dashboard uses
   `useDashboardMetrics`, `useComparison`, `useChartSharing`; the transaction modal uses
   `useTransactionDetails`, `useTypeFilter`, `useClientPieChart`, `useClientRevenueShare`,
@@ -298,6 +298,7 @@ months the new range drops and keeps the ones it still needs. A cold month takes
 By year, each year is one `transaction-details-year` call: `shareYearFetches` makes the same month fetchers read
 from one fetch of the whole year, and it fills the same per-month cache. A cold All Years takes about 70 seconds.
 Year ranges sit at the top of Quick ranges and switch to Year; All Years starts at `company.settings.firstYear`.
+The Cumulative % column adds up shares in the order the rows are sorted (`runningTotals`).
 Each client's first column with a number is marked green and its last red (`client-tenure.js`), counting every
 type whatever the filters show. `client-invoice-dates` supplies all-time invoice dates, so a short range does not
 mark a false start or end, and no red shows while revenue is planned or any Pipedrive deal is open. The dates come from a
@@ -320,8 +321,11 @@ the range. Each runs QuickBooks' `ProfitAndLoss` with `summarize_column_by=Custo
 `accounting_method=Accrual`; `services/yearly-revenue.js` reads the Income section only (not Other
 Income) and rolls sub-customers into their parent through its "Total" column. The response carries
 `total` and `quickBooksTotal`, and the page flags a year where they differ by more than a dollar.
-A client is **existing** in year N if it brought in at least half a dollar in N-1, and **new**
-otherwise; revenue with no QuickBooks customer is Unattributed. Customer names go through the client
+Revenue from a client's first 12 calendar months, starting with the month of its first invoice or sales receipt, is
+**new**, and the rest is **existing**, so one client can have both in a year (`services/new-clients.js`). A client whose
+12 months end during the year needs the same report again, January through that month. Each client is counted once
+a year: as new if it has at least six new months in it (it started in July of the year before or later). A client who
+returns after a gap is existing. Revenue with no QuickBooks customer is Unattributed. Customer names go through the client
 aliases, then merge ignoring case. Each income account counts toward one type (recurring, project,
 product, other, discounts): a default from its name, overridden per account id in
 `company.settings.revenueCategoryOverrides`. Headcount is entered on the page and stored in
