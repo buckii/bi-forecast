@@ -23,7 +23,7 @@ export function monthlySummaryTable({
   grandTotal,
   isPoints,
   pricePerPoint,
-  showCumulative = false,
+  ranked = false,
 }) {
   const toUnits = (amount) => {
     if (!amount) return ''
@@ -40,11 +40,15 @@ export function monthlySummaryTable({
   const valuePattern = isPoints ? '#,##0.0' : '#,##0.00'
   const columnPatterns = [null, ...columnKeys.map(() => valuePattern), valuePattern, '0.0"%"']
 
-  if (showCumulative) {
+  if (ranked) {
     headers.push('Cumulative %')
     runningTotals(rows).forEach((sum, index) => tableRows[index].push(share(sum)))
     tableRows.at(-1).push('')
     columnPatterns.push('0.0"%"')
+
+    headers.unshift('#')
+    tableRows.forEach((tableRow, index) => tableRow.unshift(index < rows.length ? index + 1 : ''))
+    columnPatterns.unshift('0')
   }
 
   return { headers, tableRows, columnPatterns }
@@ -52,7 +56,7 @@ export function monthlySummaryTable({
 
 /**
  * CSV, PDF and Google Sheets exports of a monthly summary. `title`, `labelField`, `labelHeader` and
- * `showCumulative` are plain values; every other argument is a ref or computed.
+ * `ranked` are plain values; every other argument is a ref or computed.
  */
 export function useMonthlySummaryExport({
   title,
@@ -66,7 +70,7 @@ export function useMonthlySummaryExport({
   pricePerPoint,
   startMonth,
   endMonth,
-  showCumulative = false,
+  ranked = false,
 }) {
   const toast = useToast()
   const creatingSheet = ref(false)
@@ -84,7 +88,7 @@ export function useMonthlySummaryExport({
       grandTotal: grandTotal.value,
       isPoints: units.value === 'points',
       pricePerPoint: pricePerPoint.value,
-      showCumulative,
+      ranked,
     })
 
   function exportToCsv() {

@@ -140,7 +140,7 @@
           :empty-message="`No revenue for ${periodLabel} with the selected types.`"
           :cell-mark="cellMark"
           selectable
-          show-cumulative
+          ranked
           @sort="toggleSort"
           @select="selectedClient = $event"
         />
@@ -358,7 +358,7 @@ const { exportOptions, creatingSheet, sheetUrl } = useMonthlySummaryExport({
   pricePerPoint,
   startMonth: computed(() => period.value?.start),
   endMonth: computed(() => period.value?.end),
-  showCumulative: true,
+  ranked: true,
 })
 
 // Status lines above the table move it, so its height follows them.

@@ -7,7 +7,12 @@
     <table class="min-w-full text-sm border-separate border-spacing-0">
       <thead class="sticky top-0 z-20">
         <tr>
-          <th scope="col" :class="[STICKY_CLIENT, HEADER_CELL]" :aria-sort="ariaSort(labelField)">
+          <th v-if="ranked" scope="col" :class="[STICKY_COUNT, HEADER_CELL]" aria-label="Number">#</th>
+          <th
+            scope="col"
+            :class="[STICKY_CLIENT, ranked && BESIDE_COUNT, HEADER_CELL]"
+            :aria-sort="ariaSort(labelField)"
+          >
             <button class="hover:underline" @click="emit('sort', labelField)">
               {{ labelHeader }} {{ sortIndicator(labelField) }}
             </button>
@@ -27,16 +32,15 @@
             <button class="hover:underline" @click="emit('sort', 'amount')">Total {{ sortIndicator('amount') }}</button>
           </th>
           <th scope="col" :class="[HEADER_CELL, 'px-3 text-right']">%</th>
-          <th v-if="showCumulative" scope="col" :class="[HEADER_CELL, 'px-3 text-right whitespace-nowrap']">
-            Cumulative %
-          </th>
+          <th v-if="ranked" scope="col" :class="[HEADER_CELL, 'px-3 text-right whitespace-nowrap']">Cumulative %</th>
         </tr>
         <SummaryTotalsRow v-if="rows.length" edge="top" v-bind="totalsRowProps" />
       </thead>
 
       <tbody v-if="!rows.length && loading" aria-busy="true">
         <tr v-for="placeholder in SKELETON_ROWS" :key="placeholder">
-          <th scope="row" :class="[STICKY_CLIENT, 'bg-white dark:bg-gray-800 py-1.5']">
+          <td v-if="ranked" :class="[STICKY_COUNT, 'bg-white dark:bg-gray-800 py-1.5']"></td>
+          <th scope="row" :class="[STICKY_CLIENT, ranked && BESIDE_COUNT, 'bg-white dark:bg-gray-800 py-1.5']">
             <SkeletonBar class="w-28" />
           </th>
           <td v-for="columnKey in columnKeys" :key="columnKey" class="px-3 py-1.5 text-right">
@@ -44,14 +48,14 @@
           </td>
           <td :class="[STICKY_TOTAL, 'bg-white dark:bg-gray-800 py-1.5']"><SkeletonBar class="w-16" /></td>
           <td class="px-3 py-1.5 text-right"><SkeletonBar class="w-8" /></td>
-          <td v-if="showCumulative" class="px-3 py-1.5 text-right"><SkeletonBar class="w-8" /></td>
+          <td v-if="ranked" class="px-3 py-1.5 text-right"><SkeletonBar class="w-8" /></td>
         </tr>
       </tbody>
 
       <tbody v-else-if="!rows.length">
         <tr>
           <td
-            :colspan="columnKeys.length + (showCumulative ? 4 : 3)"
+            :colspan="columnKeys.length + (ranked ? 5 : 3)"
             class="px-3 py-8 text-center text-gray-500 dark:text-gray-400"
           >
             {{ emptyMessage }}
@@ -61,7 +65,14 @@
 
       <tbody v-else>
         <tr v-for="(row, index) in rows" :key="row[labelField]">
-          <th scope="row" :class="[STICKY_CLIENT, 'bg-inherit py-1.5 font-normal']" :title="row[labelField]">
+          <td v-if="ranked" :class="[STICKY_COUNT, 'bg-inherit py-1.5 text-gray-500 dark:text-gray-400']">
+            {{ index + 1 }}
+          </td>
+          <th
+            scope="row"
+            :class="[STICKY_CLIENT, ranked && BESIDE_COUNT, 'bg-inherit py-1.5 font-normal']"
+            :title="row[labelField]"
+          >
             <button
               v-if="selectable"
               class="block w-full truncate text-left text-gray-900 dark:text-gray-100 underline decoration-gray-300 dark:decoration-gray-600 underline-offset-4 hover:decoration-current"
@@ -95,7 +106,7 @@
             <template v-else>{{ formatShare(row.total, totals.grandTotal) }}</template>
           </td>
           <td
-            v-if="showCumulative"
+            v-if="ranked"
             class="px-3 py-1.5 text-right tabular-nums whitespace-nowrap text-gray-500 dark:text-gray-400"
           >
             <SkeletonBar v-if="pendingColumns.length" class="w-8" />
@@ -134,7 +145,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { formatPeriod, formatShare } from '../lib/format.js'
 import { monthlyTotals, runningTotals } from '../lib/monthly-rows.js'
 import SkeletonBar from './SkeletonBar.vue'
-import SummaryTotalsRow, { STICKY_CLIENT, STICKY_TOTAL } from './SummaryTotalsRow.vue'
+import SummaryTotalsRow, { BESIDE_COUNT, STICKY_CLIENT, STICKY_COUNT, STICKY_TOTAL } from './SummaryTotalsRow.vue'
 
 const SKELETON_ROWS = 8
 // Room under the table for the card's padding, so the footer row ends on screen.
@@ -158,7 +169,8 @@ const props = defineProps({
   // (row, columnKey) => a MARK_STYLES key, or null for a plain cell.
   cellMark: { type: Function, default: () => null },
   selectable: { type: Boolean, default: false },
-  showCumulative: { type: Boolean, default: false },
+  // Numbers the rows and adds the cumulative % column, both in the order the rows are sorted.
+  ranked: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['sort', 'select'])
@@ -173,7 +185,7 @@ const totalsRowProps = computed(() => ({
   grandTotal: totals.value.grandTotal,
   formatCell: props.formatCell,
   formatValue: props.formatValue,
-  showCumulative: props.showCumulative,
+  ranked: props.ranked,
 }))
 
 // Sized so the table ends at the bottom of the window, keeping both total rows in view.

@@ -35,13 +35,19 @@ describe('monthlySummaryTable', () => {
     expect(tableRows.at(-1)).toEqual(['TOTAL', 1100, 1650, 2750, 100])
   })
 
-  it('adds each client to the share of those above it when asked for the cumulative column', () => {
+  it('numbers the clients and adds up their shares when ranked', () => {
     const { headers, tableRows, columnPatterns } = monthlySummaryTable({
       ...base,
       isPoints: false,
-      showCumulative: true,
+      ranked: true,
     })
 
+    expect(headers.at(0)).toBe('#')
+    expect(tableRows.map((row) => row.slice(0, 2))).toEqual([
+      [1, 'Acme'],
+      [2, 'Beta'],
+      ['', 'TOTAL'],
+    ])
     expect(headers.at(-1)).toBe('Cumulative %')
     expect(tableRows.map((row) => row.at(-1))).toEqual([80, 100, ''])
     expect(columnPatterns).toHaveLength(headers.length)
