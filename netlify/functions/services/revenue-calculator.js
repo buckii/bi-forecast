@@ -172,8 +172,8 @@ class RevenueCalculator {
 
   /**
    * Find a client mentioned anywhere in free text (journal entry descriptions and
-   * private notes). Checks client aliases AND exact client names, longest candidate
-   * first so "Vineyard Community Center" wins over a shorter name it contains.
+   * private notes). Client aliases win over QuickBooks customer names, because an old customer can be named
+   * something generic like "Annual Support". Within each, the longest candidate wins.
    *
    * @returns {string|null} The resolved primary client name, or null if no match.
    */
@@ -181,16 +181,11 @@ class RevenueCalculator {
     if (!text) return null
     const searchText = text.toLowerCase()
 
-    const candidates = [
-      ...Object.entries(this.clientAliasesMap || {}),
-      ...Object.entries(this.clientNamesMap || {}),
-    ].sort((a, b) => b[0].length - a[0].length)
-
-    for (const [candidate, primaryName] of candidates) {
-      if (searchText.includes(candidate)) {
-        // An exact name may itself be an alias for a different primary name
-        return this.resolveClientName(primaryName)
-      }
+    for (const nameMap of [this.clientAliasesMap, this.clientNamesMap]) {
+      const candidates = Object.entries(nameMap || {}).sort((a, b) => b[0].length - a[0].length)
+      const match = candidates.find(([candidate]) => searchText.includes(candidate))
+      // An exact name may itself be an alias for a different primary name
+      if (match) return this.resolveClientName(match[1])
     }
 
     const leadingName = LEADING_CLIENT_NAME.exec(text)?.[1]

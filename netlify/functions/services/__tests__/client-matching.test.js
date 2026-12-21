@@ -54,6 +54,14 @@ describe('client matching for journal entries', () => {
     expect(calculator.matchClientFromText('The Vineyard monthly share')).toBe('Vineyard Community Center')
   })
 
+  it('lets a client alias win over a longer QuickBooks customer name', () => {
+    calculator.clientAliasesMap.odvn = 'Ohio Domestic Violence Network'
+    calculator.registerClientName('Annual Support')
+
+    expect(calculator.matchClientFromText('ODVN annual support')).toBe('Ohio Domestic Violence Network')
+    expect(calculator.matchClientFromText('Annual Support for May 2025')).toBe('Annual Support')
+  })
+
   it('ignores very short names that would false-positive inside free text', () => {
     calculator.registerClientName('ABC')
 

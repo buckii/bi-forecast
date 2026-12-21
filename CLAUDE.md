@@ -245,12 +245,12 @@ difference; add a case there when adding a rule.
 
 **Journal Entry Client Attribution**: Journal entries carry no `CustomerRef`, and the entries this app creates set no line-level `Entity` either, so the client has to be found in the description/private note text. `RevenueCalculator.matchClientFromText()` is the single matcher for this, used by the journal entry and recurring fetchers behind `transaction-details.js`.
 
-It matches against two sources, **longest candidate first** (so "Vineyard Community Center" wins over a shorter name it contains, rather than depending on `Object.entries` order):
+It matches against two sources in order, and within each the **longest candidate first** (so "Vineyard Community Center" wins over a shorter name it contains). Any alias match wins over every customer name, because some old QuickBooks customers carry generic names like "Annual Support" that would otherwise swallow "ODVN annual support":
 
 1. `clientAliasesMap` — the `client_aliases` collection (primary names + aliases)
 2. `clientNamesMap` — real client names, from `qbo.getCustomers()` via `loadClientNames()`
 
-Source 2 is why an unaliased client still groups correctly. `loadClientNames()` is best-effort: if QuickBooks is unavailable (archive-only mode, expired token) it logs and falls back to aliases alone. Names shorter than 4 characters are ignored — they substring-match far too much free text. A match is passed back through `resolveClientName()`, so an exact name that is itself an alias resolves to the primary.
+Source 2 is why an unaliased client still groups correctly. `loadClientNames()` is best-effort: if QuickBooks is unavailable (archive-only mode, expired token) it logs and falls back to aliases alone. Customer names shorter than 4 characters are ignored, since they substring-match far too much free text; aliases have no minimum, so a 4-letter alias like ODVN still matches. A match is passed back through `resolveClientName()`, so an exact name that is itself an alias resolves to the primary.
 
 An entry that matches no known name takes the text before "N pts" or "monthly share" as its client, the way this
 app words its own entries, so it shows under that name. Only an entry with neither falls back to `'N/A'`. Call `loadClientNames()` alongside `loadClientAliases()` in any new entry point that attributes journal entries.
