@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useAuthStore } from '../stores/auth'
 
 /** The comma-separated alias field as the API wants it: trimmed, empties dropped. */
@@ -31,8 +31,6 @@ export function useClientAliases(toast) {
   const clientAliases = ref([])
   const editingClientId = ref(null)
   let nextClientId = 1
-
-  const sortedClientAliases = computed(() => [...clientAliases.value].sort(byName))
 
   function toggleClientEdit(clientId) {
     editingClientId.value = editingClientId.value === clientId ? null : clientId
@@ -114,7 +112,6 @@ export function useClientAliases(toast) {
 
   return {
     clientAliases,
-    sortedClientAliases,
     editingClientId,
     toggleClientEdit,
     addNewClient,

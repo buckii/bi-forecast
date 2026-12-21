@@ -377,7 +377,7 @@
 
         <div v-else class="space-y-2">
           <div
-            v-for="client in sortedClientAliases"
+            v-for="client in clientAliases"
             :key="'client-' + client._id"
             class="border dark:border-gray-600 rounded-lg overflow-hidden"
           >
@@ -553,7 +553,6 @@ const toast = useToast()
 
 const {
   clientAliases,
-  sortedClientAliases,
   editingClientId,
   toggleClientEdit,
   addNewClient,
