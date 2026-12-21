@@ -34,6 +34,7 @@
           v-model:end="endMonth"
           :year-ranges="yearRanges(firstYear)"
           @choose-years="groupBy = 'year'"
+          @choose-range="showPeriod"
         >
           <template v-if="!firstYear" #year-ranges-note>
             <RouterLink to="/settings" class="text-xs text-primary-600 dark:text-primary-400 underline">

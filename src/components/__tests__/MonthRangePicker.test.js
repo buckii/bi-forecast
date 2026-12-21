@@ -25,12 +25,13 @@ describe('MonthRangePicker quick ranges', () => {
     expect(pill(wrapper, 'Full year').attributes('aria-pressed')).toBe('true')
   })
 
-  it('sets a quarter', async () => {
+  it('sets a quarter and reports that a quick range was chosen', async () => {
     const wrapper = mountPicker()
     await openQuickRanges(wrapper)
     await pill(wrapper, 'Q2 · Apr–Jun').trigger('click')
 
     expect(lastUpdate(wrapper)).toEqual(['2026-04', '2026-06'])
+    expect(wrapper.emitted('choose-range')).toHaveLength(1)
   })
 
   it('sets a single month in another year', async () => {
@@ -69,6 +70,7 @@ describe('MonthRangePicker dates', () => {
     const wrapper = mountPicker()
     await pickDate(wrapper, '#month-range-start', '2009-03-17')
     expect(lastUpdate(wrapper)).toEqual(['2009-03', '2026-12'])
+    expect(wrapper.emitted('choose-range')).toBeUndefined()
   })
 
   it('pulls the other end along to stay within a limit', async () => {
@@ -96,5 +98,6 @@ describe('MonthRangePicker year ranges', () => {
 
     expect(lastUpdate(wrapper)).toEqual(['2009-01', '2026-12'])
     expect(wrapper.emitted('choose-years')).toHaveLength(1)
+    expect(wrapper.emitted('choose-range')).toHaveLength(1)
   })
 })

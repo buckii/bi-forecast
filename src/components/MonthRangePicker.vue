@@ -141,7 +141,7 @@ const props = defineProps({
   yearRanges: { type: Array, default: () => [] },
 })
 
-const emit = defineEmits(['update:start', 'update:end', 'choose-years'])
+const emit = defineEmits(['update:start', 'update:end', 'choose-years', 'choose-range'])
 
 const thisYear = new Date().getFullYear()
 const bounds = monthBounds()
@@ -188,11 +188,12 @@ function toggleQuickRanges() {
 function chooseRange(range) {
   update(range.start, range.end)
   quickRangesOpen.value = false
+  emit('choose-range')
 }
 
 function chooseYears(range) {
-  chooseRange(range)
   emit('choose-years')
+  chooseRange(range)
 }
 
 // The date being edited, left as typed until blur: rewriting it mid-edit would garble the typing.

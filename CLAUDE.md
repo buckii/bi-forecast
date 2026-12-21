@@ -288,7 +288,7 @@ Clients below `threshold` (default $3,000) collapse into one rollup line, so the
 
 ### Revenue by Client (`/client-summary`)
 
-A client table by month or by year (`group=year` in the URL), from 2000 through two years ahead. Nothing loads until the person presses Load, which
+A client table by month or by year (`group=year` in the URL), from 2000 through two years ahead. Nothing loads until the person picks a Quick range or presses Load, which
 puts the range in the URL; a link with `?start=YYYY-MM&end=YYYY-MM` loads that range at once.
 By month, each month is one `transaction-details-month` call that returns all six components, from the same
 cache and `COMPONENT_FETCHERS` as the drill-down modal, and the browser groups them with
