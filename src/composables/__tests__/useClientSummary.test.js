@@ -1,9 +1,12 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { nextTick } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../stores/auth', () => ({ useAuthStore: () => ({ token: 'test-token' }) }))
 
 const { useClientSummary } = await import('../useClientSummary.js')
 const { monthsBetween } = await import('../../lib/month-keys.js')
+const { useDealScenarioStore } = await import('../../stores/dealScenario.js')
 
 const requestedMonths = () => [
   ...new Set(global.fetch.mock.calls.map(([url]) => new URL(url, 'http://x').searchParams.get('month'))),
@@ -20,7 +23,25 @@ async function load(summary, monthKeys, options) {
 describe('useClientSummary', () => {
   beforeEach(() => {
     vi.useFakeTimers()
+    localStorage.clear()
+    setActivePinia(createPinia())
     global.fetch = vi.fn(async () => okResponse())
+  })
+
+  it('loads every month again under a new scenario, and asks for it', async () => {
+    const summary = useClientSummary()
+    await load(summary, monthsBetween('2026-11', '2026-12'))
+    global.fetch.mockClear()
+
+    useDealScenarioStore().scenario = { type: 'multiply', factor: 3, min: 20 }
+    await nextTick()
+    await vi.runAllTimersAsync()
+
+    const urls = global.fetch.mock.calls.map(([url]) => new URL(url, 'http://x').searchParams)
+    expect(urls.map((params) => params.get('month'))).toEqual(['2026-11', '2026-12'])
+    expect(urls.every((params) => params.get('scenario') === 'multiply' && params.get('scenario_factor') === '3')).toBe(
+      true,
+    )
   })
 
   it('fetches only the months it does not have when the period grows', async () => {

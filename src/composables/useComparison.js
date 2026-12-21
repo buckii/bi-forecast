@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { useDealScenarioStore } from '../stores/dealScenario.js'
 import { useRevenueStore } from '../stores/revenue'
 import revenueService from '../services/revenue'
 import formulas from '../lib/metrics-formulas.js'
@@ -20,6 +21,7 @@ export function useComparison({
   daysCashOffset,
   onLoadError,
 }) {
+  const dealScenario = useDealScenarioStore()
   const revenueStore = useRevenueStore()
 
   const comparisonData = ref(null)
@@ -83,12 +85,13 @@ export function useComparison({
   async function loadComparisonData(date) {
     loadingComparison.value = true
     try {
-      const response = await revenueService.getHistoricalData(date)
+      const response = await revenueService.getHistoricalData(date, dealScenario.params)
       comparisonData.value = {
         months: response.months,
         balances: response.balances,
         exceptions: response.exceptions,
         archiveDate: response.archiveDate,
+        scenarioUnavailable: Boolean(response.scenarioUnavailable),
         lastUpdated: response.lastUpdated,
       }
     } catch (err) {

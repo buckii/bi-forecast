@@ -162,7 +162,7 @@ describe('Integration Tests - Complex User Flows', () => {
       // Verify final state
       expect(refreshingQBO.value).toBe(false)
       expect(qboLastRefresh.value).toBe('2024-01-15T11:00:00Z')
-      expect(revenueService.getCurrentData).toHaveBeenCalledWith(true) // Cache bypass
+      expect(revenueService.getCurrentData).toHaveBeenCalledWith(true, {}) // Cache bypass
       expect(revenueStore.revenueData[0].components.invoiced).toBe(15000)
     })
 
@@ -288,7 +288,7 @@ describe('Integration Tests - Complex User Flows', () => {
       revenueService.getCurrentData.mockResolvedValue(cachedData)
 
       await revenueStore.loadRevenueData()
-      expect(revenueService.getCurrentData).toHaveBeenCalledWith(false)
+      expect(revenueService.getCurrentData).toHaveBeenCalledWith(false, {})
 
       // Refresh should bypass cache
       global.fetch.mockResolvedValue({
@@ -306,7 +306,7 @@ describe('Integration Tests - Complex User Flows', () => {
       revenueService.getCurrentData.mockResolvedValue(freshData)
 
       await refreshQBO()
-      expect(revenueService.getCurrentData).toHaveBeenCalledWith(true) // Cache bypass
+      expect(revenueService.getCurrentData).toHaveBeenCalledWith(true, {}) // Cache bypass
       expect(revenueStore.revenueData[0].components.invoiced).toBe(12000)
     })
   })

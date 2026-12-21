@@ -1,9 +1,10 @@
 import { tryOnScopeDispose } from '@vueuse/core'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { requestJson } from '../lib/api-fetch.js'
 import { columnKeyFor, columnKeysFor } from '../lib/month-keys.js'
 import { isMonthKey } from '../lib/monthly-rows.js'
 import { useAuthStore } from '../stores/auth'
+import { useDealScenarioStore } from '../stores/dealScenario.js'
 
 // QuickBooks takes ten requests at once per company, and one month or year makes up to four.
 const REQUESTS_IN_FLIGHT = 2
@@ -16,6 +17,7 @@ const REQUESTS_IN_FLIGHT = 2
  */
 export function useClientSummary() {
   const authStore = useAuthStore()
+  const dealScenario = useDealScenarioStore()
 
   const transactionsByMonth = ref({})
   const pendingMonths = ref([])
@@ -30,6 +32,7 @@ export function useClientSummary() {
   let currentRun = 0
   // load key -> { promise, controller }
   const inFlight = new Map()
+  let lastLoad = null
 
   function storeMonths(months) {
     const transactions = { ...transactionsByMonth.value }
@@ -50,7 +53,7 @@ export function useClientSummary() {
 
     const isYear = !isMonthKey(loadKey)
     const controller = new AbortController()
-    const params = new URLSearchParams({ [isYear ? 'year' : 'month']: loadKey })
+    const params = new URLSearchParams({ [isYear ? 'year' : 'month']: loadKey, ...dealScenario.params })
     if (forceRefresh) params.append('_refresh', Date.now().toString())
 
     const promise = requestJson(`transaction-details-${isYear ? 'year' : 'month'}?${params}`, {
@@ -76,6 +79,7 @@ export function useClientSummary() {
   }
 
   async function load(monthKeys, { refresh = false, groupBy = 'month' } = {}) {
+    lastLoad = { monthKeys, groupBy }
     const run = ++currentRun
     const wantedKeys = columnKeysFor(monthKeys, groupBy)
     abortWhere((loadKey) => refresh || !wantedKeys.includes(loadKey))
@@ -123,6 +127,17 @@ export function useClientSummary() {
     await Promise.all(Array.from({ length: REQUESTS_IN_FLIGHT }, worker))
     if (run === currentRun) loading.value = false
   }
+
+  // Months loaded under another scenario carry other weighted sales, so they all load again.
+  watch(
+    () => JSON.stringify(dealScenario.params),
+    () => {
+      abortWhere(() => true)
+      transactionsByMonth.value = {}
+      fetchedAtByMonth.value = {}
+      if (lastLoad) load(lastLoad.monthKeys, { groupBy: lastLoad.groupBy })
+    },
+  )
 
   tryOnScopeDispose(() => {
     currentRun++

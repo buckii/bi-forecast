@@ -75,24 +75,17 @@
                     Clear
                   </button>
                 </div>
+                <p v-if="comparisonData?.scenarioUnavailable" class="mt-1 text-xs text-amber-600">
+                  No deals were saved that day, so it shows actual weighted sales.
+                </p>
               </div>
 
-              <div class="flex items-center">
-                <label class="flex items-center cursor-pointer">
-                  <div class="relative">
-                    <input type="checkbox" v-model="revenueStore.includeWeightedSales" class="sr-only" />
-                    <div
-                      class="w-12 h-6 rounded-full shadow-inner transition-colors duration-200 relative flex items-center"
-                      :class="revenueStore.includeWeightedSales ? 'bg-green-500' : 'bg-red-500'"
-                    >
-                      <div
-                        class="w-5 h-5 bg-white rounded-full shadow-lg transition-transform duration-200 absolute"
-                        :class="revenueStore.includeWeightedSales ? 'translate-x-6' : 'translate-x-0.5'"
-                      ></div>
-                    </div>
-                  </div>
-                  <span class="ml-3 text-sm text-gray-700 dark:text-gray-300">Include weighted sales</span>
-                </label>
+              <div>
+                <DealScenarioPicker />
+                <p v-if="dealScenario.active && revenueStore.scenarioUnavailable" class="mt-1 text-xs text-amber-600">
+                  No deals were saved with this day's numbers, so they show actual weighted sales. Refresh to apply the
+                  scenario.
+                </p>
               </div>
             </div>
 
@@ -456,6 +449,7 @@ import { formatCurrency } from '../lib/format.js'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '../components/AppLayout.vue'
 import DaysStat from '../components/DaysStat.vue'
+import DealScenarioPicker from '../components/DealScenarioPicker.vue'
 import MetricCard from '../components/MetricCard.vue'
 import RevenueChart from '../components/RevenueChart.vue'
 import StatusModal from '../components/StatusModal.vue'
@@ -465,8 +459,10 @@ import { formatDays, useDashboardMetrics } from '../composables/useDashboardMetr
 import { calculateChange, useComparison } from '../composables/useComparison.js'
 import { useChartSharing } from '../composables/useChartSharing.js'
 import { useAuthStore } from '../stores/auth'
+import { useDealScenarioStore } from '../stores/dealScenario.js'
 import { useRevenueStore } from '../stores/revenue'
 
+const dealScenario = useDealScenarioStore()
 const revenueStore = useRevenueStore()
 const authStore = useAuthStore()
 const router = useRouter()
@@ -772,19 +768,32 @@ function handleDateChange() {
       // Show loading indicator only when actually fetching
       loadingMainData.value = true
 
-      const date = parse(selectedDateStr.value, 'yyyy-MM-dd', new Date())
-      const today = format(new Date(), 'yyyy-MM-dd')
-
-      if (selectedDateStr.value === today) {
-        await revenueStore.loadRevenueData()
-      } else {
-        await revenueStore.loadRevenueData(date)
-      }
+      await loadSelectedDate()
     } finally {
       loadingMainData.value = false
     }
   }, 1000)
 }
+
+/** Today's numbers, or the archive for the chosen "view as of" date. */
+function loadSelectedDate() {
+  if (selectedDateStr.value === format(new Date(), 'yyyy-MM-dd')) return revenueStore.loadRevenueData()
+  return revenueStore.loadRevenueData(parse(selectedDateStr.value, 'yyyy-MM-dd', new Date()))
+}
+
+// A new scenario changes weighted sales on both the live numbers and the comparison.
+watch(
+  () => JSON.stringify(dealScenario.params),
+  async () => {
+    loadingMainData.value = true
+    try {
+      await loadSelectedDate()
+    } finally {
+      loadingMainData.value = false
+    }
+    if (compareAsOfDate.value) handleCompareDateChange()
+  },
+)
 
 function showMissingArchiveModal(date) {
   const formattedDate = format(date, 'MMM d, yyyy')
@@ -1090,14 +1099,7 @@ watch(
 
 onMounted(async () => {
   try {
-    // Load revenue data based on saved view as of date
-    const today = format(new Date(), 'yyyy-MM-dd')
-    if (selectedDateStr.value === today) {
-      await revenueStore.loadRevenueData()
-    } else {
-      const date = parse(selectedDateStr.value, 'yyyy-MM-dd', new Date())
-      await revenueStore.loadRevenueData(date)
-    }
+    await loadSelectedDate()
     // fetchLastRefreshTimes() is automatically called by useDataRefresh composable
 
     // Load comparison data if compareAsOfDate is set

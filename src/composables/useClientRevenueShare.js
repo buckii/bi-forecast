@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { formatCurrency } from '../lib/format.js'
 import { useAuthStore } from '../stores/auth'
+import { useDealScenarioStore } from '../stores/dealScenario.js'
 import { useRevenueStore } from '../stores/revenue'
 
 /**
@@ -40,6 +41,7 @@ export function shareSummary({ namedCount, rolledUpCount, chartShared }, thresho
 export function useClientRevenueShare({ props, clients, pieChartImage }) {
   const authStore = useAuthStore()
   const revenueStore = useRevenueStore()
+  const dealScenario = useDealScenarioStore()
 
   const sharingToSlack = ref(false)
   const showShareModal = ref(false)
@@ -79,6 +81,7 @@ export function useClientRevenueShare({ props, clients, pieChartImage }) {
           endDate: props.endDate || null,
           asOf: props.asOf || null,
           includeWeightedSales: revenueStore.includeWeightedSales,
+          ...dealScenario.params,
           threshold: props.shareThreshold,
           appUrl: buildDeepLink(props, window.location.origin),
           imageData,

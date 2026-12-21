@@ -17,7 +17,8 @@
       </span>
       <span v-if="transaction.type === 'weightedSales' && transaction.details" class="text-gray-500 dark:text-gray-400">
         {{ formatCurrency(transaction.details.totalValue) }} total · {{ duration }}
-        {{ duration === 1 ? 'month' : 'months' }} · {{ transaction.details.probability || 0 }}%
+        {{ duration === 1 ? 'month' : 'months' }} ·
+        {{ transaction.details.probabilityDisplay || `${transaction.details.probability || 0}%` }}
       </span>
     </div>
     <div class="flex items-center justify-between gap-x-3 w-full sm:w-auto min-w-0">

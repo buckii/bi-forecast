@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { addMonths, format, isBefore, parseISO, startOfMonth } from 'date-fns'
 import { useAuthStore } from '../stores/auth'
+import { useDealScenarioStore } from '../stores/dealScenario.js'
 import { useRevenueStore } from '../stores/revenue'
 
 export const BASE_COMPONENTS = ['invoiced', 'journalEntries', 'delayedCharges', 'monthlyRecurring', 'wonUnscheduled']
@@ -41,6 +42,7 @@ function latestDate(dates) {
 export function useTransactionDetails(props) {
   const authStore = useAuthStore()
   const revenueStore = useRevenueStore()
+  const dealScenario = useDealScenarioStore()
 
   const loading = ref(true)
   const loadingProgress = ref(0)
@@ -73,6 +75,7 @@ export function useTransactionDetails(props) {
 
     if (props.asOf) params.append('as_of', props.asOf)
     if (forceRefresh) params.append('_refresh', Date.now().toString())
+    for (const [key, value] of Object.entries(dealScenario.params)) params.append(key, value)
 
     return params
   }

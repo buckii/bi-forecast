@@ -135,7 +135,7 @@ describe('Dashboard - Simple Tests', () => {
 
       expect(wrapper.text()).toContain('View as of')
       expect(wrapper.text()).toContain('Compare as of')
-      expect(wrapper.text()).toContain('Include weighted sales')
+      expect(wrapper.text()).toContain('Weighted sales')
       expect(wrapper.text()).toContain('Refresh All Data')
       expect(wrapper.text()).toContain('Last refreshed: 2h ago')
     })

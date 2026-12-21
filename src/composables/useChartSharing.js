@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { format } from 'date-fns'
 import { isDarkModeGlobal } from './useDarkMode'
 import { useAuthStore } from '../stores/auth'
+import { useDealScenarioStore } from '../stores/dealScenario.js'
 
 const CHART_SCALE = 2
 const DARK_BACKGROUND = '#111827'
@@ -14,6 +15,7 @@ const LIGHT_BACKGROUND = '#ffffff'
  */
 export function useChartSharing(chartContainer) {
   const authStore = useAuthStore()
+  const dealScenario = useDealScenarioStore()
 
   const sharingToSlack = ref(false)
   const showShareModal = ref(false)
@@ -65,13 +67,16 @@ export function useChartSharing(chartContainer) {
     try {
       const imageData = await captureChart()
 
+      const chartTitle = dealScenario.active
+        ? `Monthly Revenue Forecast (Scenario: ${dealScenario.label})`
+        : 'Monthly Revenue Forecast'
       const response = await fetch('/.netlify/functions/share-chart', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${authStore.token}`,
         },
-        body: JSON.stringify({ imageData, chartTitle: 'Monthly Revenue Forecast' }),
+        body: JSON.stringify({ imageData, chartTitle }),
       })
 
       const responseData = await response.json()

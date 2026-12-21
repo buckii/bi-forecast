@@ -394,6 +394,7 @@
     <!-- Main content -->
     <main class="transition-all duration-300 print:!ml-0" :class="sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'">
       <div class="p-4 lg:p-8 print:p-0">
+        <ScenarioBanner />
         <slot />
       </div>
     </main>
@@ -411,6 +412,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import ScenarioBanner from './ScenarioBanner.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()

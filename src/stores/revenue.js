@@ -3,8 +3,10 @@ import { ref, computed } from 'vue'
 import revenueService from '../services/revenue'
 import { format, startOfMonth } from 'date-fns'
 import formulas from '../lib/metrics-formulas.js'
+import { useDealScenarioStore } from './dealScenario.js'
 
 export const useRevenueStore = defineStore('revenue', () => {
+  const dealScenario = useDealScenarioStore()
   const selectedDate = ref(new Date())
   const isHistorical = ref(false)
   const loading = ref(false)
@@ -24,6 +26,8 @@ export const useRevenueStore = defineStore('revenue', () => {
 
   const includeWeightedSales = ref(true)
   const lastUpdated = ref(null)
+  // The saved day has no open deals with it, so its weighted sales are actual whatever the scenario.
+  const scenarioUnavailable = ref(false)
 
   const currentMonthKey = computed(() => format(startOfMonth(new Date()), 'yyyy-MM-dd'))
 
@@ -63,16 +67,18 @@ export const useRevenueStore = defineStore('revenue', () => {
       if (date) {
         selectedDate.value = date
         isHistorical.value = true
-        const response = await revenueService.getHistoricalData(date)
+        const response = await revenueService.getHistoricalData(date, dealScenario.params)
         revenueData.value = response.months
+        scenarioUnavailable.value = Boolean(response.scenarioUnavailable)
         exceptions.value = response.exceptions
         balances.value = response.balances
         lastUpdated.value = null // Historical data doesn't have lastUpdated
       } else {
         selectedDate.value = new Date()
         isHistorical.value = false
-        const response = await revenueService.getCurrentData(bypassCache)
+        const response = await revenueService.getCurrentData(bypassCache, dealScenario.params)
         revenueData.value = response.months
+        scenarioUnavailable.value = Boolean(response.scenarioUnavailable)
         exceptions.value = response.exceptions
         balances.value = response.balances
         lastUpdated.value = response.lastUpdated
@@ -119,6 +125,7 @@ export const useRevenueStore = defineStore('revenue', () => {
     balances,
     includeWeightedSales,
     lastUpdated,
+    scenarioUnavailable,
     currentMonthRevenue,
     threeMonthRevenue,
     yearUnbilledCharges,

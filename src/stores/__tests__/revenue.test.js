@@ -502,11 +502,11 @@ describe('Revenue Store', () => {
 
       // Test normal load (should not bypass cache)
       await store.loadRevenueData()
-      expect(revenueService.getCurrentData).toHaveBeenCalledWith(false)
+      expect(revenueService.getCurrentData).toHaveBeenCalledWith(false, {})
 
       // Test with cache bypass
       await store.loadRevenueData(null, true)
-      expect(revenueService.getCurrentData).toHaveBeenCalledWith(true)
+      expect(revenueService.getCurrentData).toHaveBeenCalledWith(true, {})
     })
   })
 })
