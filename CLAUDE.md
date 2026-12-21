@@ -87,6 +87,7 @@ npm run deploy          # Build and deploy to Netlify production
   - `archives.js` - Reads and writes `revenue_archives`, keyed by UTC midnight
   - `journal-entries.js` - Builds shift and spread entries
   - `journal-entry-pairs.js` - Detects revenue-shift pairs
+  - `unearned-ledger.js` - Nets unearned revenue per client for the Unearned Revenue page
   - `qb-accounts.js` - Classifies QB journal entry lines as unearned or revenue
   - `yearly-revenue.js` - Parses the Profit and Loss by Customer and sorts income accounts into revenue types
 - **Utils**: `netlify/functions/utils/`
@@ -313,6 +314,16 @@ filled by one call: `expenses-by-vendor` runs QuickBooks' `VendorExpenses` repor
 `summarize_column_by=Month` and `services/vendor-expenses.js` turns it into rows. Month columns are
 found by their `StartDate` metadata. Vendor rows carry no `type`; only the grand total section does.
 The report uses the company's QuickBooks basis (cash today), which the page shows. No caching.
+
+### Unearned Revenue (`/unearned-revenue`)
+
+Shows whether unearned revenue nets to zero once every deferral and release posts, scheduled ones included, and
+which clients leave something behind. One `GeneralLedger` report call returns every line on every account whose
+name says unearned or deferred, inactive ones too, and `services/unearned-ledger.js` nets them in cents. A line on a
+client sub-account belongs to that client; a line on the parent account goes through `matchClientFromText`, with
+sub-account names added as known clients. The page is resolved only when the total and every client are zero. The
+entries marked as unmatched are a best guess: a zero-net description series or an exact offsetting set of lines
+nearby counts as matched. Only the totals are exact. No caching.
 
 ### Revenue by Year (`/revenue-by-year`)
 

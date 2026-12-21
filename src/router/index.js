@@ -64,6 +64,12 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/unearned-revenue',
+    name: 'UnearnedRevenue',
+    component: () => import('../views/UnearnedRevenue.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/users',
     name: 'Users',
     component: () => import('../views/Users.vue'),

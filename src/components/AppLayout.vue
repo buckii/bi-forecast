@@ -275,6 +275,34 @@
         </RouterLink>
 
         <RouterLink
+          to="/unearned-revenue"
+          class="flex items-center py-3 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-300"
+          :class="[
+            $route.name === 'UnearnedRevenue'
+              ? 'bg-gray-100 dark:bg-gray-700 border-l-4 border-primary-600'
+              : 'border-l-4 border-transparent',
+            sidebarCollapsed ? 'justify-center px-2' : 'px-6',
+          ]"
+          :title="sidebarCollapsed ? 'Unearned Revenue' : ''"
+        >
+          <svg
+            class="w-5 h-5"
+            :class="!sidebarCollapsed ? 'mr-3' : ''"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"
+            />
+          </svg>
+          <span v-if="!sidebarCollapsed" class="truncate">Unearned Revenue</span>
+        </RouterLink>
+
+        <RouterLink
           to="/users"
           v-if="user?.role === 'admin'"
           class="flex items-center py-3 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-300"

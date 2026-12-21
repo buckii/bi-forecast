@@ -8,10 +8,14 @@ function accountId(line) {
   return line?.JournalEntryLineDetail?.AccountRef?.value || ''
 }
 
+function isUnearnedAccountName(name = '') {
+  const lowerName = name.toLowerCase()
+  return lowerName.includes('unearned') || lowerName.includes('deferred')
+}
+
 /** The liability side of a revenue recognition entry. */
 function isUnearnedRevenueLine(line) {
-  const name = accountName(line)
-  return name.includes('unearned') || name.includes('deferred')
+  return isUnearnedAccountName(accountName(line))
 }
 
 /** A 4xxx, revenue, or income account that is not the unearned side. */
@@ -71,6 +75,7 @@ function monthlyJournalAmount(entry) {
 module.exports = {
   accountName,
   accountId,
+  isUnearnedAccountName,
   isUnearnedRevenueLine,
   isRevenueLine,
   hasUnearnedRevenue,

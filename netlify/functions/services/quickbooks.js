@@ -239,6 +239,25 @@ class QuickBooksService {
     )
   }
 
+  /** Every liability account, inactive ones too: a deleted account still carries its old entries. */
+  async getAllLiabilityAccounts() {
+    const { accessToken, realmId } = await this.getAccessToken()
+    const query =
+      "SELECT * FROM Account WHERE AccountType = 'Other Current Liability' AND Active IN (true, false) MAXRESULTS 1000"
+    const data = await this.makeRequest(`query?query=${encodeURIComponent(query)}`, realmId, accessToken)
+    return data.QueryResponse?.Account || []
+  }
+
+  /** Every line ever posted to these accounts, future-dated ones included, in one report call. */
+  async getGeneralLedger(accountIds, endDate) {
+    const { accessToken, realmId } = await this.getAccessToken()
+    const columns = 'tx_date,txn_type,doc_num,memo,account_name,subt_nat_amount'
+    const endpoint =
+      `reports/GeneralLedger?start_date=2000-01-01&end_date=${endDate}&accounting_method=Accrual` +
+      `&account=${accountIds.join(',')}&columns=${columns}`
+    return this.makeRequest(endpoint, realmId, accessToken)
+  }
+
   async getDelayedCharges(startDate, endDate) {
     const { accessToken, realmId } = await this.getAccessToken()
 

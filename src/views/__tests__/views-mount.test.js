@@ -59,6 +59,7 @@ import JournalEntries from '../JournalEntries.vue'
 import Login from '../Login.vue'
 import RevenueByYear from '../RevenueByYear.vue'
 import Settings from '../Settings.vue'
+import UnearnedRevenue from '../UnearnedRevenue.vue'
 import Users from '../Users.vue'
 
 const stubs = {
@@ -87,6 +88,7 @@ const views = [
   ['Login', Login],
   ['RevenueByYear', RevenueByYear],
   ['Settings', Settings],
+  ['UnearnedRevenue', UnearnedRevenue],
   ['Users', Users],
 ]
 
