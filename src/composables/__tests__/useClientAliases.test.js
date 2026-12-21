@@ -6,6 +6,14 @@ describe('parseAliases', () => {
     expect(parseAliases('Acme, Acme Inc, ACME')).toEqual(['Acme', 'Acme Inc', 'ACME'])
   })
 
+  it('splits names typed on separate lines', () => {
+    expect(parseAliases('Corporation for Supportive Housing (CSH)\nCSH, Supportive Housing')).toEqual([
+      'Corporation for Supportive Housing (CSH)',
+      'CSH',
+      'Supportive Housing',
+    ])
+  })
+
   it('drops empty entries left by stray commas', () => {
     expect(parseAliases('Acme,, ,Globex,')).toEqual(['Acme', 'Globex'])
   })

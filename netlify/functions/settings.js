@@ -18,7 +18,10 @@ exports.handler = createHandler(
         body.clientAliases.map((client) => ({
           companyId: company._id,
           primaryName: client.primaryName,
-          aliases: client.aliases,
+          aliases: client.aliases
+            .flatMap((alias) => alias.split(/[,\n]/))
+            .map((alias) => alias.trim())
+            .filter(Boolean),
           createdAt: new Date(),
           updatedAt: new Date(),
         })),

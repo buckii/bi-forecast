@@ -1,10 +1,10 @@
 import { ref } from 'vue'
 import { useAuthStore } from '../stores/auth'
 
-/** The comma-separated alias field as the API wants it: trimmed, empties dropped. */
+/** The alias field as the API wants it: split on commas or new lines, trimmed, empties dropped. */
 export function parseAliases(text) {
   return (text || '')
-    .split(',')
+    .split(/[,\n]/)
     .map((alias) => alias.trim())
     .filter(Boolean)
 }

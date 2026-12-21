@@ -425,7 +425,7 @@
                 <div>
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Aliases / Alternative Names
-                    <span class="text-xs text-gray-500 dark:text-gray-400">(comma-separated)</span>
+                    <span class="text-xs text-gray-500 dark:text-gray-400">(comma-separated or one per line)</span>
                   </label>
                   <textarea
                     v-model="client.aliases"
