@@ -2,6 +2,7 @@
 const { createHandler } = require('./utils/handler.js')
 const { findArchiveOn, findArchiveSince, upsertTodaysArchive, toRevenueResponse } = require('./services/archives.js')
 const { todayString, addDays, toDateString } = require('./utils/dates.js')
+const { parseScenario } = require('./services/deal-scenarios.js')
 
 // 3 prior + current + 12 forward, so the 1-Year Forecast's final month has data.
 const FORECAST_MONTHS = 16
@@ -19,11 +20,12 @@ async function cachedArchive(companyId) {
 
 exports.handler = createHandler({ errorMessage: 'Failed to get current revenue data' }, async ({ company, query }) => {
   const bypassCache = query.nocache === 'true'
+  const scenario = parseScenario(query)
 
   if (!bypassCache) {
     const archive = await cachedArchive(company._id)
     if (archive?.months && archive?.balances) {
-      return toRevenueResponse(archive, { fromCache: true })
+      return toRevenueResponse(archive, { fromCache: true }, scenario)
     }
   }
 
@@ -37,7 +39,12 @@ exports.handler = createHandler({ errorMessage: 'Failed to get current revenue d
 
   const [exceptions, balances] = await Promise.all([calculator.getExceptions(), calculator.getBalances(months)])
 
-  await upsertTodaysArchive(company._id, { months, exceptions, balances })
+  const openDeals = calculator.cachedPipedriveData?.openDeals || []
+  await upsertTodaysArchive(company._id, { months, exceptions, balances, openDeals })
 
-  return { months, exceptions, balances, lastUpdated: new Date().toISOString(), fromCache: false }
+  return toRevenueResponse(
+    { months, exceptions, balances, openDeals },
+    { lastUpdated: new Date().toISOString(), fromCache: false },
+    scenario,
+  )
 })

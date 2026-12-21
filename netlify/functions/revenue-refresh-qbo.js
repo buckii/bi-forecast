@@ -21,7 +21,8 @@ exports.handler = createHandler(
 
     const [exceptions, balances] = await Promise.all([calculator.getExceptions(), calculator.getBalances(months)])
 
-    await upsertTodaysArchive(company._id, { months, exceptions, balances })
+    const openDeals = calculator.cachedPipedriveData?.openDeals || []
+    await upsertTodaysArchive(company._id, { months, exceptions, balances, openDeals })
 
     await startTransactionPrefetch(company._id)
 

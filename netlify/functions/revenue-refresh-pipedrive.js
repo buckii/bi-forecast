@@ -42,7 +42,8 @@ exports.handler = createHandler(
       }
     }
 
-    await upsertTodaysArchive(company._id, { months, exceptions, balances })
+    const openDeals = calculator.cachedPipedriveData?.openDeals || []
+    await upsertTodaysArchive(company._id, { months, exceptions, balances, openDeals })
 
     // No prefetch here: this path reuses archived QB data, and the QB refresh
     // already warms the cache. Running it twice would burn 48 QB calls.

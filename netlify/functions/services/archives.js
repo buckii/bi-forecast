@@ -2,6 +2,8 @@
 
 const { getCollection } = require('../utils/database.js')
 const { startOfDay, todayDate } = require('../utils/dates.js')
+const { ACTUAL, isActual, scenarioEcho } = require('./deal-scenarios.js')
+const { monthsUnderScenario } = require('./revenue-components.js')
 
 /** The shape consumers expect when an archive records no exceptions. */
 function emptyExceptions() {
@@ -52,14 +54,22 @@ async function upsertTodaysArchive(companyId, fields) {
 }
 
 /** Normalize an archive into the response shape the frontend expects. */
-function toRevenueResponse(archive, extra = {}) {
+function toRevenueResponse(archive, extra = {}, scenario = ACTUAL) {
   return {
-    months: archive.months || [],
     exceptions: archive.exceptions || emptyExceptions(),
     balances: archive.balances || emptyBalances(),
     lastUpdated: archive.updatedAt || archive.createdAt,
     ...extra,
+    ...scenarioMonths(archive.months || [], archive.openDeals, scenario),
   }
+}
+
+/** The months under a scenario, and the scenario they show. */
+function scenarioMonths(months, openDeals, scenario) {
+  if (isActual(scenario)) return { months, ...scenarioEcho(ACTUAL) }
+  // An archive saved before its open deals were kept with it can show only actual numbers.
+  if (!openDeals) return { months, ...scenarioEcho(ACTUAL), scenarioUnavailable: true }
+  return { months: monthsUnderScenario(months, openDeals, scenario), ...scenarioEcho(scenario) }
 }
 
 module.exports = {

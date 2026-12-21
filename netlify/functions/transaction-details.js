@@ -1,5 +1,6 @@
 // Transaction-level detail behind one revenue component, for a month or a month range.
-// Query: month (or month_start/month_end), component, optional as_of and _refresh.
+// Query: month (or month_start/month_end), component, optional as_of and _refresh, and a scenario for weighted
+// sales (scenario, scenario_factor, scenario_min), applied after caching.
 
 const { createHandler, HttpError } = require('./utils/handler.js')
 const RevenueCalculator = require('./services/revenue-calculator.js')
@@ -9,7 +10,8 @@ const {
   COMPONENT_NAMES,
   fetchMonthTransactions,
 } = require('./services/transaction-components/index.js')
-const { loadOpenDeals } = require('./services/transaction-components/pipedrive.js')
+const { applyScenario, loadOpenDeals } = require('./services/transaction-components/pipedrive.js')
+const { parseScenario } = require('./services/deal-scenarios.js')
 const { isDateOnly, startOfDay, todayDate, toMonthKey, shiftMonthKey, localMonthDate } = require('./utils/dates.js')
 const { startOfMonth, endOfMonth, format } = require('date-fns')
 
@@ -29,9 +31,9 @@ function sumAmounts(transactions) {
  * Weighted sales are distributed across a deal's duration, so the drill-down and the chart can
  * disagree if either side changes. Surfacing the gap beats silently showing two different numbers.
  */
-async function weightedSalesDiscrepancy(calculator, monthDate, totalAmount) {
+async function weightedSalesDiscrepancy(calculator, monthDate, totalAmount, scenario) {
   try {
-    const graphTotal = calculator.calculateWeightedSalesForMonth(monthDate, await loadOpenDeals(calculator))
+    const graphTotal = calculator.calculateWeightedSalesForMonth(monthDate, await loadOpenDeals(calculator), scenario)
 
     if (Math.abs(graphTotal - totalAmount) <= 1) return null
 
@@ -64,6 +66,11 @@ exports.handler = createHandler({ errorMessage: 'Failed to get transaction detai
   }
 
   if (!COMPONENT_FETCHERS[component]) throw new HttpError(`Invalid component: ${component}`, 400)
+  const scenario = parseScenario(query)
+  const withScenario = (transactions) =>
+    component === 'weightedSales'
+      ? applyScenario(transactions, scenario, toMonthKey(monthStart)).sort(byDateThenAmount)
+      : transactions
 
   const isSingleMonth = monthStart === monthEnd
   const cacheRangeEnd = isSingleMonth ? null : monthEnd
@@ -71,9 +78,10 @@ exports.handler = createHandler({ errorMessage: 'Failed to get transaction detai
 
   if (!forceRefresh) {
     const cached = await getCachedTransactionDetails(company._id, monthStart, asOfDate, cacheRangeEnd)
-    const transactions = cached?.transactions?.[component]
+    const cachedTransactions = cached?.transactions?.[component]
 
-    if (transactions) {
+    if (cachedTransactions) {
+      const transactions = withScenario(cachedTransactions)
       return {
         month_start: monthStart,
         month_end: monthEnd,
@@ -99,13 +107,14 @@ exports.handler = createHandler({ errorMessage: 'Failed to get transaction detai
     }
   }
 
-  const transactions = []
+  const actualTransactions = []
 
   for (let month = toMonthKey(monthStart); month <= toMonthKey(monthEnd); month = shiftMonthKey(month, 1)) {
-    transactions.push(...(await fetchMonthTransactions(calculator, component, month, asOf)))
+    actualTransactions.push(...(await fetchMonthTransactions(calculator, component, month, asOf)))
   }
 
-  transactions.sort(byDateThenAmount)
+  actualTransactions.sort(byDateThenAmount)
+  const transactions = withScenario(actualTransactions)
   const totalAmount = sumAmounts(transactions)
 
   const startMonthDate = localMonthDate(toMonthKey(monthStart))
@@ -113,13 +122,13 @@ exports.handler = createHandler({ errorMessage: 'Failed to get transaction detai
 
   const warning =
     isSingleMonth && component === 'weightedSales'
-      ? await weightedSalesDiscrepancy(calculator, startMonthDate, totalAmount)
+      ? await weightedSalesDiscrepancy(calculator, startMonthDate, totalAmount, scenario)
       : null
 
   await cacheTransactionDetails(
     company._id,
     monthStart,
-    { transactions: { [component]: transactions } },
+    { transactions: { [component]: actualTransactions } },
     asOfDate,
     cacheRangeEnd,
   )

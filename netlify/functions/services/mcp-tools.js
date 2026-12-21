@@ -4,6 +4,7 @@
 const { COMPONENT_NAMES } = require('./transaction-components/index.js')
 const { DEFAULT_THRESHOLD } = require('./client-compare.js')
 const { clientDetail, compareClientRanges, revenueByClient, revenueByYear } = require('./client-reports.js')
+const { parseScenario } = require('./deal-scenarios.js')
 const {
   badArgument,
   booleanArg,
@@ -42,6 +43,17 @@ const limitSchema = (fallback) => ({
   maximum: MAX_LIMIT,
   description: `Default ${fallback}`,
 })
+const scenarioSchemas = {
+  scenario: {
+    type: 'string',
+    enum: ['actual', 'multiply', 'threshold'],
+    description:
+      'What-if probabilities for weightedSales. actual (default): Pipedrive as it stands. multiply: each ' +
+      'probability times scenario_factor, at most 100%. threshold: deals at scenario_min% or more count as 100%.',
+  },
+  scenario_factor: { type: 'number', minimum: 1, maximum: 10, description: 'For multiply. Default 2' },
+  scenario_min: { type: 'number', minimum: 0, maximum: 100, description: 'For threshold, a percent. Default 20' },
+}
 const offsetSchema = { type: 'integer', minimum: 0, description: 'Rows to skip, for the next page' }
 
 const LOADING_NOTE =
@@ -50,7 +62,7 @@ const LOADING_NOTE =
 const COMPONENTS_NOTE =
   'The six components: invoiced, journalEntries, delayedCharges, monthlyRecurring, wonUnscheduled (won Pipedrive ' +
   'deals not yet scheduled) and weightedSales (open Pipedrive deals times probability). Future months are mostly ' +
-  'monthlyRecurring, wonUnscheduled and weightedSales.'
+  'monthlyRecurring, wonUnscheduled and weightedSales. A deal with no probability of its own takes its stage default.'
 
 function parseRange(range, field) {
   const value = requireObject(range, field)
@@ -112,6 +124,7 @@ const MCP_TOOLS = [
         limit: limitSchema(50),
         offset: offsetSchema,
         refresh: { type: 'boolean', description: 'Refetch months not fetched in the last 10 minutes' },
+        ...scenarioSchemas,
       },
       required: ['start', 'end'],
       additionalProperties: false,
@@ -126,6 +139,7 @@ const MCP_TOOLS = [
           limit: limitArg(args.limit, 50),
           offset: offsetArg(args.offset),
           refresh: booleanArg(args.refresh, 'refresh'),
+          scenario: parseScenario(args),
         },
         options,
       ),
@@ -177,6 +191,7 @@ const MCP_TOOLS = [
         types: typesSchema,
         limit: limitSchema(100),
         offset: offsetSchema,
+        ...scenarioSchemas,
       },
       required: ['client', 'start', 'end'],
       additionalProperties: false,
@@ -190,6 +205,7 @@ const MCP_TOOLS = [
           components: componentList(args.types),
           limit: limitArg(args.limit, 100),
           offset: offsetArg(args.offset),
+          scenario: parseScenario(args),
         },
         options,
       ),

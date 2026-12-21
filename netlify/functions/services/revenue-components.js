@@ -7,6 +7,7 @@
 const { format } = require('date-fns')
 const { monthlyInvoiceAmount, monthlyJournalAmount } = require('./qb-accounts.js')
 const { isInMonth } = require('../utils/dates.js')
+const { isActual, scenarioProbability } = require('./deal-scenarios.js')
 
 function sumInvoices(invoices) {
   return invoices.reduce((sum, invoice) => {
@@ -110,26 +111,43 @@ function wonUnscheduledShare(deal, monthKey) {
   return spreadShare(deal.value || 0, startDate, deal.duration, monthKey)
 }
 
-function dealWeightedValue(deal) {
-  return deal.weightedValue || ((deal.value || 0) * (deal.probability || 0)) / 100
+/** An open deal's value times its probability. Under a scenario Pipedrive's own weighted value no longer applies. */
+function dealWeightedValue(deal, scenario) {
+  const value = deal.value || 0
+  if (isActual(scenario)) return deal.weightedValue || (value * (deal.probability || 0)) / 100
+  return (value * scenarioProbability(deal.probability, scenario)) / 100
 }
 
 /** An open deal's weighted value, spread across its project from the expected close. */
-function weightedSalesShare(deal, monthKey) {
-  return spreadShare(dealWeightedValue(deal), deal.expectedCloseDate, deal.duration, monthKey)
+function weightedSalesShare(deal, monthKey, scenario) {
+  return spreadShare(dealWeightedValue(deal, scenario), deal.expectedCloseDate, deal.duration, monthKey)
 }
 
-function sumShares(deals, monthDate, share) {
-  const monthKey = format(monthDate, 'yyyy-MM')
+function sumShares(deals, monthKey, share) {
   return toCents((deals || []).reduce((total, deal) => total + (share(deal, monthKey) || 0), 0))
 }
 
 function calculateWonUnscheduledForMonth(monthDate, wonUnscheduledDeals) {
-  return sumShares(wonUnscheduledDeals, monthDate, wonUnscheduledShare)
+  return sumShares(wonUnscheduledDeals, format(monthDate, 'yyyy-MM'), wonUnscheduledShare)
 }
 
-function calculateWeightedSalesForMonth(monthDate, openDeals) {
-  return sumShares(openDeals, monthDate, weightedSalesShare)
+function weightedSalesForMonthKey(openDeals, monthKey, scenario) {
+  return sumShares(openDeals, monthKey, (deal) => weightedSalesShare(deal, monthKey, scenario))
+}
+
+function calculateWeightedSalesForMonth(monthDate, openDeals, scenario) {
+  return weightedSalesForMonthKey(openDeals, format(monthDate, 'yyyy-MM'), scenario)
+}
+
+/** Chart months with weighted sales recomputed from the open deals under a scenario. */
+function monthsUnderScenario(months, openDeals, scenario) {
+  return months.map((month) => ({
+    ...month,
+    components: {
+      ...month.components,
+      weightedSales: weightedSalesForMonthKey(openDeals, month.month.slice(0, 7), scenario),
+    },
+  }))
 }
 
 module.exports = {
@@ -140,6 +158,7 @@ module.exports = {
   monthlyRecurringBilled,
   calculateWonUnscheduledForMonth,
   calculateWeightedSalesForMonth,
+  monthsUnderScenario,
   monthsBetweenKeys,
   wonUnscheduledShare,
   weightedSalesShare,

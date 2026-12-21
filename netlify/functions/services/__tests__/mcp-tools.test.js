@@ -26,11 +26,23 @@ describe('callTool rejects arguments a person can fix', () => {
     ['revenue_by_year', { start_year: 2020, end_year: 2026 }, /At most 6 years/],
     ['revenue_by_client', { start: '2026-01', end: '2026-02', company: 'other' }, /does not take company/],
     ['delete_everything', {}, /No tool named delete_everything/],
+    ['client_detail', { client: 'A', start: '2026-01', end: '2026-02', scenario: 'triple' }, /scenario must be one of/],
+    [
+      'revenue_by_client',
+      { start: '2026-01', end: '2026-02', scenario: 'multiply', scenario_factor: 0 },
+      /from 1 to 10/,
+    ],
   ])('%s %j', async (name, args, message) => {
     await expect(rejection(name, args)).rejects.toMatchObject({
       statusCode: 400,
       message: expect.stringMatching(message),
     })
+  })
+
+  it('says which scenario it applied', async () => {
+    const args = { start: '2026-01', end: '2026-02', scenario: 'threshold', scenario_min: 30 }
+    const answer = await callTool(company, 'revenue_by_client', args, { loadMonth: fixtureMonth })
+    expect(answer).toMatchObject({ scenario: 'threshold', scenario_min: 30 })
   })
 
   it('takes no company or user argument on any tool', () => {

@@ -1,6 +1,7 @@
 // The read-only reports behind the MCP tools: revenue by client, a comparison of two ranges, one client's
 // transactions, and revenue by year. Arguments arrive already checked.
 
+const { ACTUAL, scenarioEcho } = require('./deal-scenarios.js')
 const { loadMonthTransactions } = require('./month-transactions.js')
 const {
   TYPE_COMPONENTS,
@@ -26,17 +27,21 @@ const byMonthThenDate = (left, right) =>
   left.month.localeCompare(right.month) || String(left.date || '').localeCompare(String(right.date || ''))
 
 /** Loads every month in `monthKeys`, or says which are still to come. */
-async function loadRange(company, monthKeys, { refresh = false, loadMonth, now = Date.now, budgetMs } = {}) {
+async function loadRange(
+  company,
+  monthKeys,
+  { refresh = false, scenario = ACTUAL, loadMonth, now = Date.now, budgetMs } = {},
+) {
   const staleBefore = refresh ? new Date(now() - REFRESH_WINDOW_MS) : null
-  const load = loadMonth || ((month) => loadMonthTransactions(company._id, month, { staleBefore }))
+  const load = loadMonth || ((month) => loadMonthTransactions(company._id, month, { staleBefore, scenario }))
   const { loaded, remaining } = await loadWithinBudget(monthKeys, load, { now, budgetMs })
   return remaining.length ? { pending: notReady(monthKeys, remaining) } : flattenMonths(loaded)
 }
 
 const rangeOf = (months) => ({ start: months[0], end: months[months.length - 1] })
 
-async function revenueByClient(company, { months, components, minTotal, limit, offset, refresh }, options) {
-  const range = await loadRange(company, months, { ...options, refresh })
+async function revenueByClient(company, { months, components, minTotal, limit, offset, refresh, scenario }, options) {
+  const range = await loadRange(company, months, { ...options, refresh, scenario })
   if (range.pending) return range.pending
 
   const rows = monthlyClientRows(range.transactionsByMonth, months, enabledTypesFor(components))
@@ -53,6 +58,7 @@ async function revenueByClient(company, { months, components, minTotal, limit, o
     ready: true,
     ...rangeOf(months),
     types: components,
+    ...scenarioEcho(scenario),
     fetched_at: range.fetchedAt,
     revenue_total: roundCents(rows.reduce((sum, row) => sum + row.total, 0)),
     clients,
@@ -85,8 +91,8 @@ async function compareClientRanges(company, { a, b, threshold, limit }, options)
   return fitToSize(answer, lists)
 }
 
-async function clientDetail(company, { client, months, components, limit, offset }, options) {
-  const range = await loadRange(company, months, options)
+async function clientDetail(company, { client, months, components, limit, offset, scenario }, options) {
+  const range = await loadRange(company, months, { ...options, scenario })
   if (range.pending) return range.pending
 
   const enabled = enabledTypesFor(components)
@@ -107,6 +113,7 @@ async function clientDetail(company, { client, months, components, limit, offset
         date: transaction.date || null,
         description: clipText(transaction.description) || null,
         ...(transaction.docNumber && { doc_number: String(transaction.docNumber) }),
+        ...(transaction.details?.probabilityDisplay && { probability: transaction.details.probabilityDisplay }),
       })
     }
   }
@@ -122,6 +129,7 @@ async function clientDetail(company, { client, months, components, limit, offset
     client,
     ...rangeOf(months),
     types: components,
+    ...scenarioEcho(scenario),
     fetched_at: range.fetchedAt,
     revenue_total: roundCents(rows.reduce((sum, row) => sum + row.amount, 0)),
     transactions,

@@ -75,10 +75,19 @@ class PipedriveService {
       sort: 'expected_close_date',
     }
 
-    const deals = await this.makeRequest('deals', params)
+    const [deals, stageProbabilities] = await Promise.all([
+      this.makeRequest('deals', params),
+      this.stageProbabilities(),
+    ])
 
     // Apply field filtering to ensure we have consistent structure
-    return deals.map((deal) => this.filterDealFields(deal))
+    return deals.map((deal) => this.filterDealFields(deal, stageProbabilities))
+  }
+
+  /** Each stage's default deal probability, by stage id. */
+  async stageProbabilities() {
+    const stages = await this.makeRequest('stages')
+    return Object.fromEntries((stages || []).map((stage) => [stage.id, stage.deal_probability]))
   }
 
   async getWonDeals(startDate, endDate) {
@@ -99,7 +108,9 @@ class PipedriveService {
     })
   }
 
-  filterDealFields(deal) {
+  // A deal with no probability of its own takes its stage's default, as Pipedrive's weighted_value does.
+  filterDealFields(deal, stageProbabilities = {}) {
+    const hasOwnProbability = deal.probability !== null && deal.probability !== undefined
     const duration = deal[this.customFields.projectDuration] || 1
     const invoicesScheduled = deal[this.customFields.invoicesScheduled] === '44' // Assuming '44' is the "Yes" value
     const projectStartDate = deal[this.customFields.projectStartDate] || null
@@ -117,7 +128,8 @@ class PipedriveService {
       monthlyWeightedValue: Math.round((deal.weighted_value || 0) / Math.max(1, duration)),
       monthlyValue: Math.round((deal.value || 0) / Math.max(1, duration)),
       stageId: deal.stage_id,
-      probability: deal.probability || 0,
+      probability: (hasOwnProbability ? deal.probability : stageProbabilities[deal.stage_id]) || 0,
+      probabilitySource: hasOwnProbability ? 'deal' : 'stage',
       status: deal.status,
       wonTime: deal.won_time ? deal.won_time.split(' ')[0] : null,
     }

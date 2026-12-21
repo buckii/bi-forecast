@@ -8,6 +8,8 @@ const require = createRequire(import.meta.url)
 const RevenueCalculator = require('../revenue-calculator.js')
 const { shareYearFetches } = require('../month-transactions.js')
 const { COMPONENT_NAMES, fetchMonthTransactions } = require('../transaction-components/index.js')
+const { applyScenario } = require('../transaction-components/pipedrive.js')
+const { monthsUnderScenario } = require('../revenue-components.js')
 
 // The Dashboard's live window: three months back through twelve forward.
 const FORECAST_MONTHS = 16
@@ -56,6 +58,22 @@ describe('the Dashboard, the transaction drill-down and Revenue by Client agree'
       .map(({ month, components }) => {
         const monthKey = month.slice(0, 7)
         return { monthKey, chart: components[component] || 0, transactions: sum(detail[monthKey][component]) }
+      })
+      .filter(({ chart, transactions }) => Math.abs(chart - transactions) >= CENT)
+
+    expect(mismatches).toEqual([])
+  })
+
+  it.each([
+    { type: 'multiply', factor: 3 },
+    { type: 'threshold', min: 25 },
+  ])('weighted sales under $type: the chart equals the drill-down', async (scenario) => {
+    const openDeals = await useFakeSources(new RevenueCalculator('company')).pipedrive.getOpenDeals()
+    const mismatches = monthsUnderScenario(dashboardMonths, openDeals, scenario)
+      .map(({ month, components }) => {
+        const monthKey = month.slice(0, 7)
+        const transactions = sum(applyScenario(detail[monthKey].weightedSales, scenario))
+        return { monthKey, chart: components.weightedSales, transactions }
       })
       .filter(({ chart, transactions }) => Math.abs(chart - transactions) >= CENT)
 

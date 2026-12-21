@@ -1,5 +1,6 @@
 const { createHandler, HttpError } = require('./utils/handler.js')
 const SlackService = require('./services/slack.js')
+const { ACTUAL, describeScenario, isActual, parseScenario } = require('./services/deal-scenarios.js')
 const { isDateOnly } = require('./utils/dates.js')
 const { formatCurrency, formatPercent } = require('./utils/format.js')
 const { format, parse } = require('date-fns')
@@ -39,6 +40,12 @@ function periodLabel({ month, startDate, endDate }) {
   return 'Selected period'
 }
 
+function weightedSalesNote(includeWeightedSales, scenario) {
+  if (!includeWeightedSales) return 'excludes weighted sales'
+  if (isActual(scenario)) return 'includes weighted sales'
+  return `*scenario:* weighted sales with ${describeScenario(scenario)}, not the real forecast`
+}
+
 /**
  * Build the Block Kit payload for a client revenue breakdown.
  *
@@ -56,6 +63,7 @@ function buildBlocks({
   pricePerPoint,
   companyName,
   appUrl,
+  scenario = ACTUAL,
 }) {
   const sorted = [...clients].sort((a, b) => (b.total || 0) - (a.total || 0))
   const total = sorted.reduce((sum, c) => sum + (c.total || 0), 0)
@@ -73,7 +81,7 @@ function buildBlocks({
 
   const contextParts = [
     asOf ? `As of ${format(parse(asOf, 'yyyy-MM-dd', new Date()), 'MMM d, yyyy')}` : 'As of today',
-    includeWeightedSales ? 'includes weighted sales' : 'excludes weighted sales',
+    weightedSalesNote(includeWeightedSales, scenario),
   ]
 
   const blocks = [
@@ -201,6 +209,7 @@ exports.handler = createHandler(
       pricePerPoint,
       companyName: company.name,
       appUrl,
+      scenario: parseScenario(body),
     })
 
     const slack = new SlackService()
