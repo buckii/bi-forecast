@@ -331,6 +331,17 @@ product, other, discounts): a default from its name, overridden per account id i
 `company.settings.revenueCategoryOverrides`. Headcount is entered on the page and stored in
 `company.settings.headcountByYear`. No caching.
 
+### Weighted sales scenarios
+
+`services/deal-scenarios.js` names three: `actual` (Pipedrive's own `weighted_value`), `multiply` (probability ×
+factor, at most 100%) and `threshold` (deals at or above a minimum count as 100%). `dealWeightedValue` in
+`revenue-components.js` is the one place a scenario changes a number. A deal with no probability of its own takes its
+stage's default, as Pipedrive's `weighted_value` already does. Caches and archives hold actual numbers only: each
+weighted sales transaction keeps its deal's inputs and `applyScenario` recomputes it on the way out, and every archive
+written by a refresh keeps its `openDeals` so the chart can be recomputed. The endpoints and MCP tools take
+`scenario`, `scenario_factor` and `scenario_min`. The Dashboard's Weighted sales control (Off, Actual, ×N, ≥X%) keeps
+the choice in this browser, and `ScenarioBanner` shows on every page while one is on.
+
 ### Transaction Caching Strategy
 
 - **Prefetch Window**: last year through next year (36 months), the six around today first (`prefetchMonths`)
@@ -394,7 +405,7 @@ Required for local development (see `.env.example`):
 
 1. **Port conflicts**: Netlify dev uses port 8888. If running multiple instances, change `targetPort` in `netlify.toml`
 
-2. **Weighted sales toggle**: Transaction details modal must sync with Dashboard toggle state. Always pass `includeWeightedSales` parameter.
+2. **Weighted sales toggle**: Transaction details modal must sync with Dashboard toggle state. Always pass `includeWeightedSales`, and the scenario from `useDealScenarioStore().params` on every revenue request.
 
 3. **Archive dates**: An archive exists only for days someone refreshed. A comparison date with no archive will 404.
 

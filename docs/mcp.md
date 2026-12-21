@@ -26,6 +26,9 @@ All four read and never change anything (`services/mcp-tools.js`; the reports ar
 - A cold month takes 2 to 3 seconds, so a long range may not finish in one call. No month starts after
   `LOAD_BUDGET_MS` (15 seconds); the tool then answers `ready: false` with the months still to load and no totals,
   and the same call again continues from the cache.
+- `revenue_by_client` and `client_detail` take `scenario` (`actual`, `multiply`, `threshold`) with `scenario_factor`
+  (1-10) or `scenario_min` (0-100), echo what they applied, and `client_detail` gives each weighted sales row its
+  `probability`. `revenue_by_year` comes from the QuickBooks Profit and Loss alone, so no scenario applies to it.
 - Every answer carries `fetched_at`, the oldest fetch among the months it used. `refresh: true` refetches months older
   than 10 minutes.
 - An answer stays under 40,000 characters. A cut list says `truncated: true`, gives its total, and names the argument

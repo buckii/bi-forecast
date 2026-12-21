@@ -23,6 +23,7 @@ A multi-tenant Progressive Web Application for revenue forecasting that integrat
 - **Automated Cache Warm-up**: Transaction details are prefetched daily and after each QuickBooks refresh
 - **Real-time Timestamps**: Live refresh status with tooltips showing exact refresh times
 - **Multi-month Deal Distribution**: Proper weighted sales calculation across project durations
+- **Weighted Sales Scenarios**: See the forecast with deal probabilities multiplied, or with deals above a chosen probability counted as won, without changing Pipedrive; a banner shows on every page while a scenario is on
 - **Enhanced Transaction Details**: Comprehensive breakdowns with invoice-level details
 - **Settings Management**: Configure client aliases and manage API connections
 
@@ -257,7 +258,7 @@ This allows secure HTTPS access to your local development server for webhook tes
 - Days of Work card: horizon (in days) until booked revenue can no longer sustain the target margin / break-even, shown won vs forecasted — "how long until we run out of work if we win nothing more?". Later months' revenue is spread back over leaner ones (the horizon is the last point cumulative revenue still clears the bar), so an under-target current month does not zero the card
 - Days Cash card combines cash-only and cash + AR runway side by side; a Days of Cash Offset (e.g. a debt balance) comes off both the days and the dollar amounts, and an info icon says how much
 - 1-Year Forecast spans the first of next month through +12 months (e.g. Jul 1 – Jun 30), so monthly recurring is counted for a full 12 months rather than 11 (the current month's recurring is already billed as invoiced)
-- Weighted sales toggle with real-time recalculation
+- Weighted sales control (Off, Actual, ×N, ≥X%) with real-time recalculation
 - Transaction details modal with drill-down functionality and discrepancy detection
 - Real-time refresh timestamps with loading indicators and tooltips
 - Mobile-responsive design with touch interactions
