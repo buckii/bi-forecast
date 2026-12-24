@@ -2,7 +2,7 @@ const { createHandler, HttpError } = require('./utils/handler.js')
 const { getCollection } = require('./utils/database.js')
 
 exports.handler = createHandler(
-  { methods: 'POST', errorMessage: 'Failed to update settings' },
+  { methods: 'POST', role: 'admin', errorMessage: 'Failed to update settings' },
   async ({ company, body }) => {
     if (body.clientAliases === undefined) {
       throw new HttpError('No settings provided to update', 400)

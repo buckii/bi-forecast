@@ -366,8 +366,11 @@
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
               Map alternative client names to primary names for accurate revenue tracking
             </p>
+            <p v-if="!isAdmin" class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              Only an admin can change client aliases.
+            </p>
           </div>
-          <button @click="addNewClient" class="btn-primary text-sm">Add Client</button>
+          <button v-if="isAdmin" @click="addNewClient" class="btn-primary text-sm">Add Client</button>
         </div>
 
         <div v-if="clientAliases.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
@@ -416,6 +419,7 @@
                   <input
                     type="text"
                     v-model="client.primaryName"
+                    :readonly="!isAdmin"
                     class="input"
                     placeholder="e.g., Acme Corporation"
                     ref="clientNameInput"
@@ -429,6 +433,7 @@
                   </label>
                   <textarea
                     v-model="client.aliases"
+                    :readonly="!isAdmin"
                     class="input"
                     rows="2"
                     placeholder="e.g., Acme, Acme Corp, ACME Corporation"
@@ -438,7 +443,7 @@
                   </p>
                 </div>
 
-                <div class="flex justify-end space-x-3 pt-2">
+                <div v-if="isAdmin" class="flex justify-end space-x-3 pt-2">
                   <button
                     @click="deleteClient(client._id)"
                     class="btn-secondary text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
@@ -612,6 +617,7 @@ const archiveRetentionDays = ref(365)
 
 // Journal Entry Accounts
 const company = computed(() => authStore.company)
+const isAdmin = computed(() => authStore.user?.role === 'admin')
 
 function disconnectQBO() {
   // This would disconnect QBO
