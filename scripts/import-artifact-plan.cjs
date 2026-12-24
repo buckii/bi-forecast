@@ -1,7 +1,7 @@
 // Imports the 2027 planning dashboard's export into the Revenue Plan. Dry run unless --write is given.
 //   node scripts/import-artifact-plan.cjs tmp/artifact-plan-2027.json [--write]
-// Safe to run again: a saved plan is only filled in where it has no owner or project lead, and each client's
-// imported estimate is added once.
+// Safe to run again: it fills in an owner or project lead only where one is missing, and adds each client's
+// imported estimate once.
 require('dotenv').config()
 const fs = require('fs')
 const { closeConnection, getCollection } = require('../netlify/functions/utils/database.js')
@@ -48,7 +48,10 @@ async function main() {
   let added = 0
   for (const entry of result.entries) {
     const scope = { companyId: company._id, year: exported.year, client: entry.client, source: IMPORT_SOURCE }
-    if (await estimates.findOne(scope)) continue
+    if (await estimates.findOne(scope)) {
+      if (entry.ownerId) await estimates.updateOne({ ...scope, ownerId: null }, { $set: { ownerId: entry.ownerId } })
+      continue
+    }
     await estimates.insertOne({ ...scope, ...entry, ...stamp, createdAt: now, deletedAt: null })
     added += 1
   }
