@@ -66,50 +66,37 @@
   to = "/.netlify/functions/oauth-metadata"
   status = 200
 
-# SPA fallback for production only - dev mode doesn't need this
-# A context's redirects replace the top-level list rather than adding to it, so production repeats the API and MCP rules.
-[context.production]
-  [[context.production.redirects]]
-    from = "/api/oauth-register"
-    to = "/.netlify/functions/oauth-register"
-    status = 200
+# Vite's dev server answers these paths under `netlify dev`; they pass through untouched so the fallback below skips them.
+[[redirects]]
+  from = "/src/*"
+  to = "/src/:splat"
+  status = 200
 
-    [context.production.redirects.rate_limit]
-      window_limit = 10
-      window_size = 60
-      aggregate_by = ["ip", "domain"]
+[[redirects]]
+  from = "/@vite/*"
+  to = "/@vite/:splat"
+  status = 200
 
-  [[context.production.redirects]]
-    from = "/api/*"
-    to = "/.netlify/functions/:splat"
-    status = 200
+[[redirects]]
+  from = "/@id/*"
+  to = "/@id/:splat"
+  status = 200
 
-  [[context.production.redirects]]
-    from = "/mcp"
-    to = "/.netlify/functions/mcp"
-    status = 200
+[[redirects]]
+  from = "/@fs/*"
+  to = "/@fs/:splat"
+  status = 200
 
-  [[context.production.redirects]]
-    from = "/.well-known/oauth-protected-resource"
-    to = "/.netlify/functions/oauth-resource"
-    status = 200
+[[redirects]]
+  from = "/node_modules/*"
+  to = "/node_modules/:splat"
+  status = 200
 
-  [[context.production.redirects]]
-    from = "/.well-known/oauth-protected-resource/*"
-    to = "/.netlify/functions/oauth-resource"
-    status = 200
-
-  [[context.production.redirects]]
-    from = "/.well-known/oauth-authorization-server"
-    to = "/.netlify/functions/oauth-metadata"
-    status = 200
-
-  [[context.production.redirects]]
-    from = "/*"
-    to = "/index.html"
-    status = 200
-    force = false
-
+# Every app page loads index.html when opened directly. Last, so the API and MCP rules above match first.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
 
 # Environment variables needed:
 # MONGODB_URI - MongoDB connection string
