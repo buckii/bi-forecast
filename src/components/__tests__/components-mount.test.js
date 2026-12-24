@@ -23,12 +23,19 @@ vi.mock('../../stores/revenue', () => ({
 
 import AiToolsCard from '../AiToolsCard.vue'
 import AsOfDateSelector from '../AsOfDateSelector.vue'
+import ComboBox from '../ComboBox.vue'
+import EstimateTray from '../EstimateTray.vue'
+import NewBusinessCard from '../NewBusinessCard.vue'
 import ClientTransactionRow from '../ClientTransactionRow.vue'
 import JournalEntryBulkEditModal from '../JournalEntryBulkEditModal.vue'
 import JournalEntryCreateModal from '../JournalEntryCreateModal.vue'
 import JournalEntryDetailModal from '../JournalEntryDetailModal.vue'
 import JournalEntryPair from '../JournalEntryPair.vue'
 import PaymentModal from '../PaymentModal.vue'
+import PlanClientsTable from '../PlanClientsTable.vue'
+import PlanClientTray from '../PlanClientTray.vue'
+import PlanGoalTray from '../PlanGoalTray.vue'
+import PlanSnapshotTray from '../PlanSnapshotTray.vue'
 import StackedYearChart from '../StackedYearChart.vue'
 import StatusModal from '../StatusModal.vue'
 import ToastContainer from '../ToastContainer.vue'
@@ -48,8 +55,76 @@ const entry = {
   ],
 }
 
+const users = [{ id: 'u1', name: 'Noel', email: 'noel@example.com' }]
+const usersById = new Map(users.map((user) => [user.id, user]))
+const planRow = {
+  client: 'Acme',
+  priorYear: 900,
+  identified: 1000,
+  unidentified: 500,
+  total: 1500,
+  actualToDate: 200,
+  types: { invoiced: 1000, unidentified: 500 },
+  ownerId: 'u1',
+  pod: 'Support',
+}
+const productEntry = {
+  id: 'e1',
+  client: null,
+  pod: 'Product',
+  product: 'Kiosk',
+  amount: 5000,
+  month: null,
+  ownerId: 'u1',
+}
+const save = async () => {}
+
 const components = [
   ['AiToolsCard', AiToolsCard, {}],
+  ['ComboBox', ComboBox, { modelValue: 'u1', options: [{ value: 'u1', label: 'Noel' }], label: 'Owner' }],
+  [
+    'EstimateTray',
+    EstimateTray,
+    {
+      open: true,
+      entry: productEntry,
+      year: 2027,
+      pods: ['Product'],
+      products: ['Kiosk'],
+      users,
+      currentUserId: 'u1',
+      canEdit: true,
+      onSave: save,
+      onDelete: save,
+    },
+  ],
+  ['NewBusinessCard', NewBusinessCard, { entries: [productEntry], pods: ['Product'], usersById }],
+  [
+    'PlanClientsTable',
+    PlanClientsTable,
+    {
+      rows: [planRow],
+      comparison: new Map([['Acme', { snapshotTotal: 2000, change: -500, status: 'behind' }]]),
+      usersById,
+    },
+  ],
+  [
+    'PlanClientTray',
+    PlanClientTray,
+    {
+      row: planRow,
+      entries: [],
+      year: 2027,
+      pods: ['Support'],
+      users,
+      usersById,
+      isAdmin: true,
+      canEdit: true,
+      onSave: save,
+    },
+  ],
+  ['PlanGoalTray', PlanGoalTray, { open: true, year: 2027, goal: { revenue: 3000000, netMargin: 30 }, onSave: save }],
+  ['PlanSnapshotTray', PlanSnapshotTray, { open: true, year: 2027, onSave: save }],
   ['AsOfDateSelector', AsOfDateSelector, { modelValue: '2026-09-01' }],
   [
     'ClientTransactionRow',

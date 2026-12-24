@@ -58,6 +58,7 @@ import ExpensesByVendor from '../ExpensesByVendor.vue'
 import JournalEntries from '../JournalEntries.vue'
 import Login from '../Login.vue'
 import RevenueByYear from '../RevenueByYear.vue'
+import RevenuePlan from '../RevenuePlan.vue'
 import Settings from '../Settings.vue'
 import UnearnedRevenue from '../UnearnedRevenue.vue'
 import Users from '../Users.vue'
@@ -87,15 +88,21 @@ const views = [
   ['JournalEntries', JournalEntries],
   ['Login', Login],
   ['RevenueByYear', RevenueByYear],
+  ['RevenuePlan', RevenuePlan],
   ['Settings', Settings],
   ['UnearnedRevenue', UnearnedRevenue],
   ['Users', Users],
 ]
 
+const urlPath = (url) => String(url).split('?')[0].split('/').pop()
+const responses = {
+  'revenue-plan': { year: 2027, clients: [], entries: [], goal: null, pods: ['Support'], users: [], snapshots: [] },
+}
+
 describe('views mount', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ data: {} }) }))
+    global.fetch = vi.fn(async (url) => ({ ok: true, json: async () => ({ data: responses[urlPath(url)] || {} }) }))
     vi.spyOn(console, 'error').mockImplementation(() => {})
   })
 

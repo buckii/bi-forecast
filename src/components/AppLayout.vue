@@ -133,6 +133,35 @@
         </RouterLink>
 
         <RouterLink
+          to="/revenue-plan"
+          class="flex items-center py-3 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-300"
+          :class="[
+            $route.name === 'RevenuePlan'
+              ? 'bg-gray-100 dark:bg-gray-700 border-l-4 border-primary-600'
+              : 'border-l-4 border-transparent',
+            sidebarCollapsed ? 'justify-center px-2' : 'px-6',
+          ]"
+          :title="sidebarCollapsed ? 'Revenue Plan' : ''"
+        >
+          <svg
+            class="w-5 h-5"
+            :class="!sidebarCollapsed ? 'mr-3' : ''"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
+            />
+          </svg>
+          <span v-if="!sidebarCollapsed" class="truncate">Revenue Plan</span>
+        </RouterLink>
+
+        <RouterLink
           to="/expenses-by-vendor"
           class="flex items-center py-3 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-300"
           :class="[

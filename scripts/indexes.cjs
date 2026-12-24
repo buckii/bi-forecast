@@ -20,6 +20,9 @@ const INDEXES = {
     { key: { userId: 1, createdAt: -1 } },
     { key: { refreshExpiresAt: 1 }, options: { expireAfterSeconds: 0 } },
   ],
+  client_plans: [{ key: { companyId: 1, year: 1, client: 1 }, options: { unique: true } }],
+  unidentified_revenue: [{ key: { companyId: 1, year: 1, deletedAt: 1 } }],
+  plan_snapshots: [{ key: { companyId: 1, year: 1, createdAt: -1 } }],
 }
 
 async function main() {

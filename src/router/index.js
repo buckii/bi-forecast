@@ -34,6 +34,12 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/revenue-plan',
+    name: 'RevenuePlan',
+    component: () => import('../views/RevenuePlan.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/expenses-by-vendor',
     name: 'ExpensesByVendor',
     component: () => import('../views/ExpensesByVendor.vue'),

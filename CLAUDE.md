@@ -132,6 +132,7 @@ Collections:
 - `client_aliases` - Name mappings for revenue attribution
 - `customer_names_cache` - QuickBooks customer names for journal entry matching, one per company, reused for an hour
 - `oauth_clients`, `oauth_codes`, `mcp_grants` - AI tools connected over MCP (see `docs/mcp.md`). Indexes: `npm run indexes`
+- `client_plans`, `unidentified_revenue`, `plan_snapshots` - the Revenue Plan (see its section below)
 
 ## Critical Patterns & Conventions
 
@@ -341,6 +342,19 @@ aliases, then merge ignoring case. Each income account counts toward one type (r
 product, other, discounts): a default from its name, overridden per account id in
 `company.settings.revenueCategoryOverrides`. Headcount is entered on the page and stored in
 `company.settings.headcountByYear`. No caching.
+
+### Revenue Plan (`/revenue-plan`)
+
+The working plan for a year: each client's six components from the same `loadYearTransactions` cache as Revenue by
+Client, plus **unidentified** revenue, a seventh type that is only ever entered by hand (`unidentified_revenue`).
+An estimate with a month counts in that month; one without counts only in the year's total. An estimate with no
+client is new business and belongs to a pod, optionally split by product. `client_plans` holds each client's owner,
+project lead, pod, notes and grants flag per year, keyed by the alias-resolved client name. Snapshots
+(`plan_snapshots`) freeze the whole working plan under a name and never change; one per year can be the budget,
+which the page compares with by default. Actual to date is invoiced plus journal entries in months before this one.
+Who may write is decided in `services/plan-access.js` alone: admins anything, others only the notes and estimates
+on clients they own or lead, and estimates they own. Unidentified revenue does not show on the Dashboard or the
+other monthly views yet. `scripts/import-artifact-plan.cjs` imports the 2027 planning dashboard's export.
 
 ### Weighted sales scenarios
 
