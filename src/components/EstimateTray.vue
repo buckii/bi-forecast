@@ -2,14 +2,13 @@
   <SideTray :open="open" :title="title" :subtitle="subtitle" :dirty="isDirty" layer="z-[60]" @close="emit('close')">
     <form class="space-y-4" @submit.prevent="save">
       <template v-if="!client">
-        <ComboBox v-model="form.pod" :options="podOptions" label="Pod" :disabled="!canEdit" />
+        <ComboBox v-model="form.pod" :options="podOptions" label="Pod" />
         <ComboBox
           v-model="form.product"
           :options="productOptions"
           label="Product (optional)"
           placeholder="Pick or type a product"
           allow-custom
-          :disabled="!canEdit"
         />
       </template>
 
@@ -22,18 +21,11 @@
           step="100"
           inputmode="decimal"
           class="input mt-1"
-          :disabled="!canEdit"
           required
         />
       </div>
 
-      <ComboBox
-        v-model="form.month"
-        :options="monthOptions"
-        label="Month"
-        placeholder="No month"
-        :disabled="!canEdit"
-      />
+      <ComboBox v-model="form.month" :options="monthOptions" label="Month" placeholder="No month" />
       <p class="-mt-2 text-xs text-gray-500 dark:text-gray-400">
         With a month, it shows in that month. With no month, it counts only in the year's total.
       </p>
@@ -49,18 +41,13 @@
           maxlength="500"
           class="input mt-1"
           placeholder="What the work is"
-          :disabled="!canEdit"
         />
       </div>
 
-      <ComboBox v-model="form.ownerId" :options="ownerOptions" label="Owner" :disabled="!canEdit" />
+      <ComboBox v-model="form.ownerId" :options="ownerOptions" label="Owner" />
 
       <p v-if="errorMessage" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ errorMessage }}</p>
-      <p v-if="!canEdit" class="text-sm text-gray-500 dark:text-gray-400">
-        Only an admin, this estimate's owner, or the client's owner or project lead can change it.
-      </p>
-
-      <div v-if="canEdit" class="flex flex-wrap items-center gap-2 pt-2">
+      <div class="flex flex-wrap items-center gap-2 pt-2">
         <button type="submit" class="btn-primary" :disabled="saving">
           {{ entry ? 'Save estimate' : 'Add estimate' }}
         </button>
@@ -89,7 +76,6 @@ const props = defineProps({
   products: { type: Array, required: true },
   users: { type: Array, required: true },
   currentUserId: { type: String, required: true },
-  canEdit: { type: Boolean, required: true },
   // Resolves once saved; throws with the server's message.
   onSave: { type: Function, required: true },
   onDelete: { type: Function, required: true },
@@ -123,7 +109,7 @@ watch(
   { immediate: true },
 )
 
-const isDirty = computed(() => props.canEdit && JSON.stringify(form.value) !== initial.value)
+const isDirty = computed(() => JSON.stringify(form.value) !== initial.value)
 
 const title = computed(() => (props.entry ? 'Unidentified revenue' : 'Add unidentified revenue'))
 const subtitle = computed(() => props.client || 'New business')

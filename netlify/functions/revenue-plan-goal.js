@@ -5,7 +5,7 @@ const { getCollection } = require('./utils/database.js')
 const { planGoalFields, planYear } = require('./services/plan-input.js')
 
 exports.handler = createHandler(
-  { methods: 'POST', role: 'admin', errorMessage: 'Failed to save the goals' },
+  { methods: 'POST', errorMessage: 'Failed to save the goals' },
   async ({ company, body }) => {
     const year = planYear(body.year)
     const goal = planGoalFields(body)

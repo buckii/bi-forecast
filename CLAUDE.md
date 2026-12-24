@@ -352,9 +352,8 @@ client is new business and belongs to a pod, optionally split by product. `clien
 project lead, pod, notes and grants flag per year, keyed by the alias-resolved client name. Snapshots
 (`plan_snapshots`) freeze the whole working plan under a name and never change; one per year can be the budget,
 which the page compares with by default. Actual to date is invoiced plus journal entries in months before this one.
-Who may write is decided in `services/plan-access.js` alone: admins anything, others only the notes and estimates
-on clients they own or lead, and estimates they own. Unidentified revenue does not show on the Dashboard or the
-other monthly views yet. `scripts/import-artifact-plan.cjs` imports the 2027 planning dashboard's export.
+Anyone signed in may change any of it: owners, notes, estimates, goals, snapshots and the budget. Unidentified
+revenue does not show on the Dashboard or the other monthly views yet. `scripts/import-artifact-plan.cjs` imports the 2027 planning dashboard's export.
 
 ### Weighted sales scenarios
 

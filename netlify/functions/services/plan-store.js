@@ -33,11 +33,6 @@ async function loadClientPlans(companyId, year) {
   return (await getCollection('client_plans')).find({ companyId, year }).toArray()
 }
 
-/** The client's saved plan, or null. */
-async function loadClientPlan(companyId, year, client) {
-  return (await getCollection('client_plans')).findOne({ companyId, year, client })
-}
-
 async function loadEntries(companyId, year) {
   return (await getCollection('unidentified_revenue')).find({ companyId, year, deletedAt: null }).toArray()
 }
@@ -194,8 +189,6 @@ module.exports = {
   deleteEntry,
   insertEntry,
   listSnapshots,
-  loadClientPlan,
-  loadClientPlans,
   loadEntry,
   loadSnapshot,
   loadWorkingPlan,

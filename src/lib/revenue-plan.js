@@ -122,17 +122,3 @@ export function newBusinessByPod(entries, pods) {
     })
     .filter((group) => group.products.length)
 }
-
-/** Whether the user may change this client's notes and estimates: an admin, or its owner or project lead. */
-export function canEditClient(user, row) {
-  if (!user) return false
-  if (user.role === 'admin') return true
-  return Boolean(row) && [row.ownerId, row.projectLeadId].includes(String(user.id))
-}
-
-/** Whether the user may change this estimate, by the same rule the server applies. */
-export function canEditEntry(user, entry, clientRow) {
-  if (!user) return false
-  if (user.role === 'admin' || entry.ownerId === String(user.id)) return true
-  return Boolean(entry.client) && canEditClient(user, clientRow)
-}

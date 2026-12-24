@@ -42,9 +42,7 @@
         <section class="card space-y-4" aria-labelledby="plan-summary">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 id="plan-summary" class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ year }} plan</h2>
-            <button v-if="isAdmin" type="button" class="btn-secondary text-sm" @click="goalTrayOpen = true">
-              Edit goals
-            </button>
+            <button type="button" class="btn-secondary text-sm" @click="goalTrayOpen = true">Edit goals</button>
           </div>
           <dl class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
             <div>
@@ -86,7 +84,7 @@
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 items-end">
             <ComboBox v-model="ownerFilter" :options="ownerOptions" label="Owner" placeholder="All owners" />
             <ComboBox v-model="compareId" :options="snapshotOptions" label="Compare with" placeholder="No snapshot" />
-            <div v-if="isAdmin" class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2">
               <button type="button" class="btn-secondary" @click="snapshotTrayOpen = true">Save snapshot</button>
               <button
                 v-if="snapshot && !snapshot.isBudget && compareIsBudgetable"
@@ -125,8 +123,6 @@
       :pods="plan.pods"
       :users="plan.users"
       :users-by-id="usersById"
-      :is-admin="isAdmin"
-      :can-edit="canEditClient(authStore.user, openedClient)"
       :on-save="saveClient"
       @close="closeClient"
       @add-estimate="addEstimate"
@@ -142,7 +138,6 @@
       :products="products"
       :users="plan.users"
       :current-user-id="String(authStore.user?.id || '')"
-      :can-edit="estimateTray.canEdit"
       :on-save="saveEstimate"
       :on-delete="deleteEstimate"
       @close="estimateTray = null"
@@ -175,7 +170,6 @@ import SkeletonBar from '../components/SkeletonBar.vue'
 import { useRevenuePlan } from '../composables/useRevenuePlan.js'
 import { useToast } from '../composables/useToast.js'
 import { formatWholeDollars } from '../lib/format.js'
-import { canEditClient, canEditEntry } from '../lib/revenue-plan.js'
 import { useAuthStore } from '../stores/auth'
 
 const authStore = useAuthStore()
@@ -218,7 +212,6 @@ const compareId = computed({
   set: (value) => setQuery({ compare: value || 'none' }),
 })
 
-const isAdmin = computed(() => authStore.user?.role === 'admin')
 const usersById = computed(() => new Map((plan.value?.users || []).map((user) => [user.id, user])))
 
 const ownerFilter = computed({
@@ -285,18 +278,13 @@ async function closeClient() {
 }
 
 const estimateTray = ref(null)
-const rowFor = (client) => clients.value.find((row) => row.client === client)
 
 function addEstimate(client) {
-  estimateTray.value = { entry: null, client, canEdit: true }
+  estimateTray.value = { entry: null, client }
 }
 
 function openEstimate(entry) {
-  estimateTray.value = {
-    entry,
-    client: entry.client,
-    canEdit: canEditEntry(authStore.user, entry, rowFor(entry.client)),
-  }
+  estimateTray.value = { entry, client: entry.client }
 }
 
 async function saveClient(client, fields) {

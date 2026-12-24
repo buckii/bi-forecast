@@ -43,7 +43,7 @@
           <h3 id="plan-estimates" class="text-sm font-semibold text-gray-900 dark:text-gray-100">
             Unidentified revenue
           </h3>
-          <button v-if="canEdit" type="button" class="btn-secondary text-sm" @click="emit('add-estimate', row.client)">
+          <button type="button" class="btn-secondary text-sm" @click="emit('add-estimate', row.client)">
             Add estimate
           </button>
         </div>
@@ -73,11 +73,11 @@
 
       <form class="mt-6 space-y-4" @submit.prevent="save">
         <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">Team and notes</h3>
-        <ComboBox v-model="form.ownerId" :options="userOptions" label="Relationship owner" :disabled="!isAdmin" />
-        <ComboBox v-model="form.projectLeadId" :options="userOptions" label="Project lead" :disabled="!isAdmin" />
-        <ComboBox v-model="form.pod" :options="podOptions" label="Pod" :disabled="!isAdmin" />
+        <ComboBox v-model="form.ownerId" :options="userOptions" label="Relationship owner" />
+        <ComboBox v-model="form.projectLeadId" :options="userOptions" label="Project lead" />
+        <ComboBox v-model="form.pod" :options="podOptions" label="Pod" />
         <label class="flex items-center gap-2 min-h-[44px] text-sm text-gray-700 dark:text-gray-300">
-          <input v-model="form.lookForGrants" type="checkbox" class="rounded" :disabled="!canEdit" />
+          <input v-model="form.lookForGrants" type="checkbox" class="rounded" />
           Look for grants
         </label>
         <div>
@@ -89,19 +89,10 @@
             maxlength="2000"
             class="input mt-1"
             placeholder="Anything the team should know about this client"
-            :disabled="!canEdit"
           ></textarea>
         </div>
         <p v-if="errorMessage" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ errorMessage }}</p>
-        <p v-if="!canEdit" class="text-sm text-gray-500 dark:text-gray-400">
-          Only an admin or this client's owner or project lead can change its plan.
-        </p>
-        <p v-else-if="!isAdmin" class="text-xs text-gray-500 dark:text-gray-400">
-          Only an admin can change the owner, project lead or pod.
-        </p>
-        <button v-if="canEdit" type="submit" class="btn-primary" :disabled="saving || !isDirty">
-          Save team and notes
-        </button>
+        <button type="submit" class="btn-primary" :disabled="saving || !isDirty">Save team and notes</button>
       </form>
     </template>
   </SideTray>
@@ -121,8 +112,6 @@ const props = defineProps({
   pods: { type: Array, required: true },
   users: { type: Array, required: true },
   usersById: { type: Map, required: true },
-  isAdmin: { type: Boolean, required: true },
-  canEdit: { type: Boolean, required: true },
   // Resolves once saved; throws with the server's message.
   onSave: { type: Function, required: true },
 })
@@ -153,7 +142,7 @@ watch(
   { immediate: true },
 )
 
-const isDirty = computed(() => props.canEdit && JSON.stringify(form.value) !== initial.value)
+const isDirty = computed(() => JSON.stringify(form.value) !== initial.value)
 
 const subtitle = computed(() => {
   if (!props.row) return ''

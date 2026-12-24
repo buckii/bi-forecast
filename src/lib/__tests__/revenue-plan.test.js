@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canEditEntry, compareClients, newBusinessByPod, planStatus, planTotals } from '../revenue-plan.js'
+import { compareClients, newBusinessByPod, planStatus, planTotals } from '../revenue-plan.js'
 
 const row = (client, fields) => ({
   client,
@@ -82,15 +82,5 @@ describe('newBusinessByPod', () => {
       ['App', 2000],
       ['Kiosk', 3000],
     ])
-  })
-})
-
-describe('canEditEntry', () => {
-  const viewer = { id: 'u1', role: 'viewer' }
-
-  it('allows the estimate’s owner or the client’s owner, and no one else', () => {
-    expect(canEditEntry(viewer, { client: null, ownerId: 'u1' }, null)).toBe(true)
-    expect(canEditEntry(viewer, { client: 'Acme', ownerId: 'u2' }, { ownerId: 'u1' })).toBe(true)
-    expect(canEditEntry(viewer, { client: 'Acme', ownerId: 'u2' }, { ownerId: 'u3' })).toBe(false)
   })
 })
