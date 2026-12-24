@@ -31,7 +31,7 @@ exports.handler = createHandler(
   async ({ event }) => {
     const context = await findMcpGrant(event)
     if (!context) return signInRequired()
-    const server = buildMcpServer(context.company)
+    const server = buildMcpServer(context.company, context)
     const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true })
     await server.connect(transport)
     try {

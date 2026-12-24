@@ -6,7 +6,12 @@ exports.handler = createHandler(
   async ({ event, user, company, body, query }) => {
     if (event.httpMethod === 'GET') {
       const { client, redirectUri } = await authorizationRequest(query)
-      return { clientName: client.clientName, returnsTo: redirectPlace(redirectUri), companyName: company.name }
+      return {
+        clientName: client.clientName,
+        returnsTo: redirectPlace(redirectUri),
+        companyName: company.name,
+        canEdit: user.role === 'admin',
+      }
     }
     const asked = await authorizationRequest(body.params || {})
     const { redirectUri, state } = asked

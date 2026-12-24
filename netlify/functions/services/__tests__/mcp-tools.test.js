@@ -17,6 +17,15 @@ const fixtureMonth = async (month) => monthOf(month, transactionsAt(month) || []
 
 const rejection = (name, args) => callTool(company, name, args, { loadMonth: fixtureMonth })
 
+it('refuses a tool that writes unless the connection allows editing', async () => {
+  await expect(callTool(company, 'edit_client_aliases', { primary_name: 'Acme', add: ['ACME'] })).rejects.toMatchObject(
+    {
+      statusCode: 403,
+      message: expect.stringMatching(/needs an admin/),
+    },
+  )
+})
+
 describe('callTool rejects arguments a person can fix', () => {
   it.each([
     ['revenue_by_client', { start: '2026-13', end: '2026-12' }, /start must be a month like/],

@@ -54,12 +54,21 @@ onMounted(async () => {
                 and Pipedrive deals, with their descriptions
               </li>
               <li>Revenue by year, by client and by type</li>
+              <li>Client aliases: the other spellings that count as each client</li>
+            </ul>
+          </div>
+          <div v-if="preview.canEdit">
+            <h2 class="text-sm font-medium text-gray-700 dark:text-gray-300">Because you're an admin, it can change</h2>
+            <ul class="mt-1 list-disc pl-5 text-sm text-gray-900 dark:text-gray-100">
+              <li>Client aliases, for everyone in {{ preview.companyName }}</li>
             </ul>
           </div>
           <div>
             <h2 class="text-sm font-medium text-gray-700 dark:text-gray-300">It can't</h2>
             <ul class="mt-1 list-disc pl-5 text-sm text-gray-900 dark:text-gray-100">
-              <li>Change anything here, in QuickBooks, or in Pipedrive</li>
+              <li>
+                Change {{ preview.canEdit ? 'anything else' : 'anything' }} here, or anything in QuickBooks or Pipedrive
+              </li>
             </ul>
           </div>
           <p
@@ -74,7 +83,7 @@ onMounted(async () => {
               Don't allow
             </button>
             <button type="button" class="btn-primary min-h-[44px]" :disabled="deciding" @click="decide(true)">
-              {{ deciding ? 'Connecting…' : 'Allow reading' }}
+              {{ deciding ? 'Connecting…' : preview.canEdit ? 'Allow' : 'Allow reading' }}
             </button>
           </div>
         </template>

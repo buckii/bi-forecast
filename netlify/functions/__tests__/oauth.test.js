@@ -100,7 +100,12 @@ describe('connecting an AI tool', () => {
       headers: sessionHeaders(people.user),
       query: tool.params,
     })
-    expect(preview.data.data).toEqual({ clientName: 'Claude', returnsTo: 'claude.ai', companyName: 'Acme' })
+    expect(preview.data.data).toEqual({
+      clientName: 'Claude',
+      returnsTo: 'claude.ai',
+      companyName: 'Acme',
+      canEdit: false,
+    })
   })
 
   it('needs a signed-in person to preview or approve', async () => {

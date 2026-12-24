@@ -141,6 +141,8 @@ function redirectWith(redirectUri, params) {
   return url.toString()
 }
 
+const isAdmin = (user) => user.role === 'admin'
+
 async function issueCode({ client, redirectUri, codeChallenge }, user, company, now = new Date()) {
   const code = newToken()
   const codes = await getCollection('oauth_codes')
@@ -152,6 +154,7 @@ async function issueCode({ client, redirectUri, codeChallenge }, user, company, 
     codeChallenge,
     userId: user._id,
     companyId: company._id,
+    canEdit: isAdmin(user),
     expiresAt: new Date(now.getTime() + CODE_TTL_MS),
   })
   return code
@@ -191,6 +194,7 @@ async function exchangeCode(body, now = new Date()) {
     companyId: pending.companyId,
     clientId: pending.clientId,
     clientName: pending.clientName,
+    canEdit: pending.canEdit === true,
     ...tokens.fields,
     prevRefreshHash: null,
     createdAt: now,
@@ -207,7 +211,8 @@ async function grantContext(grant) {
   if (!companyId || String(companyId) !== String(grant.companyId)) return null
   const companies = await getCollection('companies')
   const company = await companies.findOne({ _id: companyId })
-  return company ? { user, company } : null
+  // Editing needs both: an admin approved it on the consent page, and the user is still an admin.
+  return company ? { user, company, canEdit: grant.canEdit === true && isAdmin(user) } : null
 }
 
 // A refresh token seen twice was copied, so the grant ends.

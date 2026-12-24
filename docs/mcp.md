@@ -2,22 +2,24 @@
 
 The app is an MCP server at `<URL>/mcp` (production: `https://forecast.buckeyeinnovation.com/mcp`) and tells a tool its
 name is BI Forecast. Claude (claude.ai and Claude Desktop) connects with OAuth, a signed-in
-user approves it once on a consent page, and the tool can then read revenue through the tools below. Every tool only
-reads.
+user approves it once on a consent page, and the tool can then read revenue through the tools below. One tool changes
+something, and only for an admin (see Editing).
 
 `URL` is Netlify's own variable for the site's main address. Every address below is built from it, so a connector
 must use the address Settings shows, not the `netlify.app` one.
 
 ## Tools
 
-All four read and never change anything (`services/mcp-tools.js`; the reports are in `services/client-reports.js`).
+In `services/mcp-tools.js`; the reports are in `services/client-reports.js` and the aliases in `services/client-aliases.js`.
 
-| Tool                | Answers                                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------------------ |
-| `revenue_by_year`   | Up to 6 years: totals, totals by revenue type, new vs existing clients, and each client's amount |
-| `revenue_by_client` | Up to 24 months: one row per client with an amount per month and per revenue component           |
-| `compare_clients`   | Two ranges, each with its own components: clients missing from B, only in B, and in both         |
-| `client_detail`     | One client's transactions over a range                                                           |
+| Tool                  | Answers                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| `revenue_by_year`     | Up to 6 years: totals, totals by revenue type, new vs existing clients, and each client's amount |
+| `revenue_by_client`   | Up to 24 months: one row per client with an amount per month and per revenue component           |
+| `compare_clients`     | Two ranges, each with its own components: clients missing from B, only in B, and in both         |
+| `client_detail`       | One client's transactions over a range                                                           |
+| `client_aliases`      | Each primary client name with its other spellings, optionally filtered by `search`               |
+| `edit_client_aliases` | Adds or removes spellings of one client, creating its entry if needed. Admin connections only    |
 
 - Month tools use `loadMonthTransactions` (`services/month-transactions.js`), the same loader and cache as Revenue by
   Client, and all six components unless `types` narrows them. The grouping in `services/client-revenue.js` is a server
@@ -84,13 +86,23 @@ uses the same connectors.
 tools from `services/mcp-tools.js` as read-only and turns a thrown error into a tool error: its message when its status
 is under 500, a generic sentence otherwise.
 
+## Editing
+
+A tool marked `writes` is listed and run only when the grant's `canEdit` is true. That needs both an admin who saw
+"Because you're an admin, it can change" on the consent page (the code and then the grant record `canEdit`), and a
+user who is still an admin on this call. A connection approved before this existed, or by a viewer later made admin,
+stays read-only until it is connected again. `edit_client_aliases` refuses a name that already belongs to another
+client, so a name always resolves to one client. Revenue tools see the change once a month is fetched again
+(`refresh: true`, or the next day's cache).
+
 ## Redirects
 
-A context's redirects replace the top-level list in `netlify.toml`, so `[context.production]` repeats `/api/*` and the
-MCP rules ahead of the SPA fallback. Add a new rule in both places.
+Netlify applies only the top-level `[[redirects]]` in `netlify.toml`, in order. The API and MCP rules come first and
+the app's `/*` fallback last; the `/src`, `/@vite`, `/@id`, `/@fs` and `/node_modules` pass-throughs ahead of it keep
+Vite's files reachable under `netlify dev`.
 
 ## Not built
 
-- Tools that change anything.
+- Tools that change anything other than client aliases.
 - Calls from a web page on another site (no CORS headers), which only browser-based test tools need.
 - Tools with their own app scheme as a return address, or on a web host not in `AI_TOOL_HOSTS`.

@@ -1,7 +1,8 @@
-// The MCP server's tools. All of them read: the only write is caching a month's transactions, as the
-// Revenue by Client page does. The company always comes from the signed-in user, never from an argument.
+// The MCP server's tools. Only those marked `writes` change anything, and only for a grant approved for editing.
+// The company always comes from the signed-in user, never from an argument.
 
 const { COMPONENT_NAMES } = require('./transaction-components/index.js')
+const { editClientAliases, listClientAliases } = require('./client-aliases.js')
 const { DEFAULT_THRESHOLD } = require('./client-compare.js')
 const { clientDetail, compareClientRanges, revenueByClient, revenueByYear } = require('./client-reports.js')
 const { parseScenario } = require('./deal-scenarios.js')
@@ -86,6 +87,8 @@ function parseYears({ start_year: startYear, end_year: endYear, client_limit: cl
   if (endYear - startYear + 1 > MAX_YEARS) throw badArgument(`At most ${MAX_YEARS} years at a time`)
   return { startYear, endYear, clientLimit: limitArg(clientLimit, 25, 'client_limit') }
 }
+
+const ALIAS_NAMES = { type: 'array', items: { type: 'string' }, maxItems: 50 }
 
 const MCP_TOOLS = [
   {
@@ -210,6 +213,45 @@ const MCP_TOOLS = [
         options,
       ),
   },
+  {
+    name: 'client_aliases',
+    description:
+      'The client aliases: each primary client name with the other spellings that count as that client, ignoring ' +
+      'case, in QuickBooks, Pipedrive and journal entry descriptions. search narrows to names containing it.',
+    inputSchema: {
+      type: 'object',
+      properties: { search: { type: 'string', description: 'Part of a primary name or alias' } },
+      additionalProperties: false,
+    },
+    run: async (company, args) => {
+      const search = args.search === undefined ? '' : textArg(args.search, 'search').toLowerCase()
+      const matches = (name) => name.toLowerCase().includes(search)
+      const clients = (await listClientAliases(company._id)).filter(
+        (client) => matches(client.primary_name) || client.aliases.some(matches),
+      )
+      return { count: clients.length, clients }
+    },
+  },
+  {
+    name: 'edit_client_aliases',
+    writes: true,
+    description:
+      "Adds or removes other spellings of one client's name, creating the client's alias entry when it has none. " +
+      'A name can belong to one client only, so a name already used by another client is refused with that ' +
+      "client's name. Revenue tools show the change once a month is fetched again: pass refresh: true to them.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        primary_name: { type: 'string', description: 'The name the client is shown under' },
+        add: { ...ALIAS_NAMES, description: 'Spellings to count as this client' },
+        remove: { ...ALIAS_NAMES, description: 'Spellings to stop counting as this client' },
+      },
+      required: ['primary_name'],
+      additionalProperties: false,
+    },
+    run: (company, args) =>
+      editClientAliases(company._id, { primaryName: args.primary_name, add: args.add, remove: args.remove }),
+  },
 ]
 
 /** Runs one tool for the signed-in user's company. `options` lets tests swap the loaders and the clock. */
@@ -222,6 +264,12 @@ async function callTool(company, name, args = {}, options = {}) {
   const unknown = Object.keys(input).filter((key) => !allowed.includes(key))
   if (unknown.length) throw badArgument(`${name} does not take ${unknown.join(', ')}; it takes ${allowed.join(', ')}`)
 
+  if (tool.writes && !options.canEdit) {
+    throw Object.assign(
+      new Error(`${name} needs an admin whose connection allows editing: disconnect it in Settings and connect again`),
+      { statusCode: 403 },
+    )
+  }
   return tool.run(company, input, options)
 }
 

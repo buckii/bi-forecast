@@ -10,7 +10,10 @@ vi.stubEnv('BYPASS_AUTH_LOCALHOST', 'true')
 vi.spyOn(console, 'error').mockImplementation(() => {})
 
 const FAKE_TOOLS = {
-  MCP_TOOLS: [{ name: 'list_clients', description: 'Clients', inputSchema: { type: 'object', properties: {} } }],
+  MCP_TOOLS: [
+    { name: 'list_clients', description: 'Clients', inputSchema: { type: 'object', properties: {} } },
+    { name: 'rename_client', description: 'Rename', inputSchema: { type: 'object', properties: {} }, writes: true },
+  ],
   callTool: vi.fn(),
 }
 
@@ -18,7 +21,9 @@ const db = useFakeDb()
 const require = createRequire(import.meta.url)
 const mcpServer = require('../services/mcp-server.js')
 const buildMcpServer = mcpServer.buildMcpServer
-vi.spyOn(mcpServer, 'buildMcpServer').mockImplementation((company) => buildMcpServer(company, FAKE_TOOLS))
+vi.spyOn(mcpServer, 'buildMcpServer').mockImplementation((company, access) =>
+  buildMcpServer(company, access, FAKE_TOOLS),
+)
 const { getCurrentUser } = require('../utils/auth.js')
 const { handler: mcp } = require('../mcp.js')
 const { handler: mcpGrants } = require('../mcp-grants.js')
@@ -49,10 +54,37 @@ describe('/mcp', () => {
     tool = await connectTool(people.user)
   })
 
-  it('lists the tools as read-only for a connected tool', async () => {
+  it("lists only the read-only tools for a viewer's connection", async () => {
     const { status, data } = await rpc(bearer(tool))
     expect(status).toBe(200)
     expect(data.result.tools).toEqual([{ ...FAKE_TOOLS.MCP_TOOLS[0], annotations: { readOnlyHint: true } }])
+  })
+
+  describe('editing', () => {
+    const toolNames = async (connection) => (await rpc(bearer(connection))).data.result.tools.map((each) => each.name)
+    const makeAdmin = () => (db.collection('users').docs[0].role = 'admin')
+
+    it('lists the tools that write for an admin who approved the connection', async () => {
+      makeAdmin()
+      const adminTool = await connectTool(db.collection('users').docs[0])
+      expect(await toolNames(adminTool)).toEqual(['list_clients', 'rename_client'])
+      await rpc(bearer(adminTool), 'tools/call', { name: 'rename_client', arguments: {} })
+      expect(FAKE_TOOLS.callTool.mock.calls[0][3]).toEqual({ canEdit: true })
+    })
+
+    it('stays off for a connection approved before the user became an admin', async () => {
+      makeAdmin()
+      expect(await toolNames(tool)).toEqual(['list_clients'])
+      await rpc(bearer(tool), 'tools/call', { name: 'rename_client', arguments: {} })
+      expect(FAKE_TOOLS.callTool.mock.calls[0][3]).toEqual({ canEdit: false })
+    })
+
+    it('ends when the admin is made a viewer', async () => {
+      makeAdmin()
+      const adminTool = await connectTool(db.collection('users').docs[0])
+      db.collection('users').docs[0].role = 'viewer'
+      expect(await toolNames(adminTool)).toEqual(['list_clients'])
+    })
   })
 
   it("calls a tool with the grant's company, never one from the arguments", async () => {
